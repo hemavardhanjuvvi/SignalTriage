@@ -6,6 +6,8 @@ class Gateway {
     this.messages=[];
     this.warning=null;
     this.reading=null;
+    this.sampledAt=null;
+    this.lastWarning=false;
     this.burst=0;
     this.sequence=null;
   }
@@ -18,6 +20,7 @@ class Gateway {
   sample(value){
     if(!Number.isFinite(value)||value<0||value>100)throw RangeError('Invalid moisture');
     this.reading=value;
+    this.sampledAt=this.now;
     for(const m of this.messages)if(m.kind==='Farm'&&m.state==='Queued')m.state='Replaced';
     return this.enqueue('Farm',value+'% soil moisture',60);
   }
@@ -35,14 +38,15 @@ class Gateway {
     this.now+=minutes;
     for(const m of this.messages)if(m.until<=this.now&&m.state==='Queued')m.state='Expired';
   }
-  transmit(deadline=false){
+  transmit(deadline=false,legacy=false){
     if(!this.online)return null;
-    const urgent=deadline && this.messages.some(m=>m.kind==='Warning'&&m.state==='Queued'&&m.until-this.now<=5);
+    const urgent=deadline && (legacy||!this.lastWarning) && this.messages.some(m=>m.kind==='Warning'&&m.state==='Queued'&&m.until-this.now<=5);
     const ranks={SOS:0,Warning:urgent||this.burst>=2?-1:1,Farm:2};
     const m=this.messages.filter(x=>x.state==='Queued'&&(!this.crisis||x.kind!=='Farm'))
       .sort((a,b)=>ranks[a.kind]-ranks[b.kind]||a.id-b.id)[0];
     if(!m)return null;
     this.burst=m.kind==='SOS'?this.burst+1:0;
+    this.lastWarning=m.kind==='Warning';
     m.arrived=this.now;
     if(m.kind==='Warning'){this.warning=m;m.state='At gateway'}
     else m.state='At mock server';

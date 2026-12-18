@@ -118,5 +118,56 @@ test('dashboard smoke test with in-memory DOM and storage',()=>{
   ids.reset.onclick();assert.equal(saved,null);
   ids.generate.onclick();ids.ingest.onclick();assert.equal(ids.pending.textContent,1);
   ids.ingest.onclick();assert.match(ids.notice.textContent,/Duplicate/);
+  const other=Lab.scenario(35).save();
+  saved=other;ids.reset.onclick();assert.equal(saved,other);
+  assert.match(ids.storage.textContent,/Another tab/);
+  open();assert.match(ids.risk.textContent,/3 flood drill/);
+  ids.reset.onclick();ids.sample.onclick();
+  for(let i=0;i<12;i++)ids.tick.onclick();
+  assert.match(ids.local.textContent,/stale/);
   saved='invalid';open();assert.match(ids.storage.textContent,/Memory/);
+});
+test('queued SOS receives the next station slot after an urgent warning',()=>{
+  const l=Lab.scenario(10);l.run(1,'policy');
+  assert.equal(l.run(1,'send').kind,'Warning');
+  l.run(1,'drill');l.run(1,'tick',10);
+  assert.equal(l.run(1,'send').kind,'SOS');
+  assert.equal(l.run(1,'send').kind,'Warning');
+});
+test('v1 history retains legacy outcomes after migration and subsequent saves',()=>{
+  const events=[[1,'policy',null],[1,'sos','North'],[1,'drill',null],[1,'tick',10],
+    [1,'send',null],[1,'drill',null],[1,'tick',10],[1,'send',null]];
+  const l=Lab.load(JSON.stringify({version:1,events}));
+  assert.equal(l.nodes[0].messages[0].state,'Queued');
+  assert.equal(l.run(1,'send').kind,'SOS');
+  assert.deepEqual(Lab.load(l.save()),l);
+});
+test('valid-looking damaged log and extra fields rejected',()=>{
+  const l=Lab.scenario();
+  assert.throws(()=>Lab.load(l.save().replace('Withheld','South')),/Damaged/);
+  assert.throws(()=>Lab.load(JSON.stringify({version:1,events:[],extra:true})));
+  assert.throws(()=>Lab.load(JSON.stringify({...JSON.parse(l.save()),legacyCount:1})));
+});
+test('missed warnings and overdue receipts are distinct',()=>{
+  const l=new Lab();l.run(1,'drill');
+  const m=l.run(1,'sos','Withheld');l.run(1,'send');l.run(1,'tick',5);
+  assert.equal(l.report()[0].overdueReceipts,1);
+  l.run(1,'receipt',m.id);l.run(1,'tick',10);
+  assert.equal(l.report()[0].overdueReceipts,0);
+  assert.equal(l.report()[0].expiredWarnings,1);
+  assert.equal(l.report()[0].expiredSOS,0);
+});
+test('deterministic full-length replay conserves every message',()=>{
+  const l=new Lab();
+  let seed=123456;
+  function random(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(n*seed/4294967296)}
+  const actions=[['sample',16],['sos','South'],['drill'],['slot'],['link'],['tick',3],['send'],['policy']];
+  for(let i=0;i<2500;i++)l.run(random(3)+1,...actions[random(actions.length)]);
+  assert.throws(()=>l.run(1,'link'),/full/);
+  assert.deepEqual(Lab.load(l.save()),l);
+  for(const r of l.report()){
+    const n=l.nodes[r.station-1];
+    assert.equal(r.queued+r.expired+r.delivered+r.replaced,n.messages.length);
+    for(const m of n.messages)if(m.arrived!==undefined)assert(m.arrived>=m.created&&m.arrived<m.until);
+  }
 });

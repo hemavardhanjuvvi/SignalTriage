@@ -22,7 +22,7 @@ The simulator represents both ends of the link in one browser. No external servi
 
 Expiry is inclusive at the deadline and applies to pending messages. Delivered warnings remain in history after crisis mode ends. Expiry does not establish safety. There is at most one pending bulletin per village. Manual receipt actions require connectivity and consume no simulated slots.
 
-A shared slot visits villages in round-robin order, skipping offline or ineligible queues. At each station, the default gives SOS first choice but promotes a waiting warning after two consecutive SOS transfers. The optional policy also promotes warnings with at most five minutes left. Repeated urgent bulletins could delay SOS. Farm traffic can starve during a prolonged crisis. An operator can bypass the rotation with a manual transfer. Neither scheduling policy is suitable for real dispatch.
+A shared slot visits villages in round-robin order, skipping offline or ineligible queues. At each station, the default gives SOS first choice but promotes a waiting warning after two consecutive SOS transfers. The optional policy also promotes warnings with at most five minutes left. After a warning transfer, a queued SOS gets the next eligible local transfer, even under repeated urgent bulletins. This bounds turns, not wall-clock time or individual waits in a backlog. Farm traffic can starve during a prolonged crisis. An operator can bypass the rotation with a manual transfer. Neither scheduling policy is suitable for real dispatch.
 
 Benchmark runs allocate all slots at the start of each simulated minute before advancing time. They generate no new traffic or receipts after reconnection. The browser P95 uses nearest rank over all successful transfers at a station. It excludes expired and replaced items. Benchmark SOS waits include successful SOS only. Blank delay fields mean no qualifying transfers. Compare delays with expiry counts to avoid survivor bias.
 
@@ -43,7 +43,7 @@ Example 4B010101167D encodes station 1, sequence 1 and moisture 22. The receiver
 
 ## Recovery and trust boundaries
 
-The local save stores a version and ordered triples of station, action and argument. Restoration replays accepted operations in a fresh Lab with limits of 150,000 characters and 2,500 events. Invalid input falls back to a blank in-memory exercise. Concurrent edits are unsupported. A changed storage value disables saving on the next write. These checks do not make logs tamper-proof. The CSV is a summary, not a backup.
+The local save stores a version and ordered triples of station, action and argument. Restoration replays accepted operations in a fresh Lab with limits of 150,000 characters and 2,500 events. Version 2 includes a CRC-32 over the canonical event array and legacy event count to detect accidental damage. Old version 1 exercises have no checksum. They replay under the original scheduling rule for the legacy prefix and switch to the updated rule for new events. Historical outcomes survive later saves. The checksum cannot authenticate the sender or prevent intentional changes. Invalid input falls back to a blank in-memory exercise. Concurrent edits are unsupported. A changed storage value disables saving on the next write. These checks do not make logs tamper-proof. The CSV is a summary, not a backup.
 
 ## Field deployment gaps
 

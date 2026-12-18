@@ -6,9 +6,9 @@ let lab=new Lab(),site=1,canSave=true,lastSave=null;
 let greeting='Select an outage drill or record your first sample.';
 try{
   lastSave=localStorage.getItem(key);
-  if(lastSave){
+  if(lastSave!==null){
     lab=Lab.load(lastSave);
-    greeting='Restored exercise. Simulated time was paused.';
+    greeting=lab.legacyCount?'Restored older exercise without original checksum.':'Restored exercise. Simulated time was paused.';
   }
 }catch{
   canSave=false;
@@ -47,7 +47,7 @@ function render(note){
     const n=lab.nodes[r.station-1],id='site'+r.station;
     get(id).setAttribute('aria-pressed',String(site===r.station));
     put(id,'Village 0'+r.station+'\n'+(n.online?'Online':'Offline')+' · '+r.queued+' queued'+(n.crisis?' · Drill':''));
-    tableRow('metrics',[r.station,r.queued,r.delivered,r.expired,r.replaced,r.expiredSOS,r.awaitingReceipt,r.p95Minutes===null?'—':r.p95Minutes+' min']);
+    tableRow('metrics',[r.station,r.queued,r.delivered,r.expired,r.replaced,r.expiredSOS,r.expiredWarnings,r.awaitingReceipt,r.overdueReceipts,r.p95Minutes===null?'—':r.p95Minutes+' min']);
   }
   put('policy','Deadline priority '+(lab.deadline?'on':'off'));
   get('policy').setAttribute('aria-pressed',String(lab.deadline));
@@ -58,13 +58,19 @@ function render(note){
   get('banner').classList.toggle('active',g.crisis);
   put('summary',g.crisis?'Test warning received. Farm uploads paused for '+(g.warning.until-g.now)+' more min.':'No active warning at this gateway. This is not an all-clear.');
   put('link',g.online?'Disconnect link':'Reconnect link');
-  put('local',g.reading===null?'No samples yet.':'Latest · '+g.reading+'% · '+(g.reading<25?'Below demo threshold':'Within demo range'));
+  put('local',g.reading===null?'No samples yet.':g.now-g.sampledAt>=60?'Sample stale · record a new reading.':'Latest · '+g.reading+'% · '+(g.reading<25?'Below demo threshold':'Within demo range'));
   trend(g);
   put('history','Village 0'+site+' · History');
   put('count',g.messages.length+' messages');
   put('notice',note);
   const missed=stats.reduce((a,r)=>a+r.expiredSOS,0);
-  put('risk',missed?missed+' practice SOS expired before delivery across the network. Review the history.':'');
+  const warnings=stats.reduce((a,r)=>a+r.expiredWarnings,0);
+  const late=stats.reduce((a,r)=>a+r.overdueReceipts,0);
+  put('risk',[
+    missed&&missed+' practice SOS expired before delivery.',
+    warnings&&warnings+' flood drill bulletin(s) missed.',
+    late&&late+' mock receipt(s) outstanding for 5+ minutes.'
+  ].filter(Boolean).join(' '));
   get('rows').replaceChildren();
   for(const m of [...g.messages].reverse()){
     const state=m.state+(m.arrived===undefined?'':' · +'+(m.arrived-m.created)+' min');
@@ -109,9 +115,16 @@ get('cycle').onclick=()=>{
   save();render(moved+' transfers in three shared slots. Clock advanced one minute.');
 };
 function start(minutes){
+  try{
+    if(localStorage.getItem(key)!==lastSave){
+      canSave=false;
+      put('storage','Another tab changed the save. Reload before replacing it.');
+      return;
+    }
+  }catch{canSave=false}
   if((lab.events.length||!canSave)&&!confirm('Replace this exercise and any local save for this page?'))return;
   lab=minutes?Lab.scenario(minutes):new Lab();
-  try{lastSave=localStorage.getItem(key);canSave=true}catch{canSave=false}
+  canSave=true;
   save();
   get('soil').value=22;get('soil').oninput();
   selectStation(1);

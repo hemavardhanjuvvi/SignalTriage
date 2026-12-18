@@ -50,3 +50,11 @@ Use synthetic data in a single tab. Browser storage, where available, holds an u
 Submit reproducible cases using synthetic data and tests. Include the scenario, expected state and observed result. Do not post real emergency reports, locations or credentials.
 
 Kavach is source-available under the [Kavach Community License](LICENSE). Personal noncommercial experimentation, independent contributions and qualifying academic research are welcome. Company use, including internal trials and private modifications, requires prior written permission.
+
+## Recovery checks in v0.3
+
+The dashboard flags missed flood bulletins separately from expired SOS messages. Mock receipts become overdue five simulated minutes after arrival. Readings become stale after 60 simulated minutes. These thresholds are exercise settings, not field guidance.
+
+A waiting SOS now follows a warning at the next eligible local transfer. New saves include a corruption checksum. Version 1 exercises retain their previous transfer order for historical events. If another tab changed the save, export any needed metrics before reloading. There is no multi-tab transaction lock or authenticated storage.
+
+Run node --test test.js for the full exercise replay, migration, scheduling and dashboard regression checks.

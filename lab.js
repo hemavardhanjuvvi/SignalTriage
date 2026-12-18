@@ -2,10 +2,21 @@
 const Engine=typeof module==='undefined'?Gateway:require('./gateway');
 const codec=typeof module==='undefined'?{encodeFrame,decodeFrame}:require('./codec');
 
+// Detect accidental save corruption. This checksum provides no authentication.
+function checksum(events,legacyCount){
+  const text=JSON.stringify([legacyCount,events]);
+  let crc=0xffffffff;
+  for(let i=0;i<text.length;i++){
+    crc^=text.charCodeAt(i);
+    for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+  }
+  return ((crc^0xffffffff)>>>0).toString(16).padStart(8,'0');
+}
 class Lab {
   constructor(){
     this.nodes=Array.from({length:3},()=>new Engine());
     this.events=[];
+    this.legacyCount=0;
     this.cursor=0;
     this.deadline=false;
   }
@@ -34,7 +45,7 @@ class Lab {
       }
       case 'drill': result=g.drill();break;
       case 'sos': result=g.sos(arg);break;
-      case 'send': result=g.transmit(this.deadline);break;
+      case 'send': result=g.transmit(this.deadline,this.events.length<this.legacyCount);break;
       case 'receipt':
         if(!g.acknowledge(arg))throw Error('Receipt unavailable');
         break;
@@ -42,7 +53,7 @@ class Lab {
         // A shared slot moves at most one message. Skip disconnected or blocked sites.
         for(let i=0;i<3;i++){
           const index=(this.cursor+i)%3;
-          result=this.nodes[index].transmit(this.deadline);
+          result=this.nodes[index].transmit(this.deadline,this.events.length<this.legacyCount);
           if(result){
             this.cursor=(index+1)%3;
             break;
@@ -54,12 +65,24 @@ class Lab {
     this.events.push([site,action,arg]);
     return result;
   }
-  save(){return JSON.stringify({version:1,events:this.events})}
+  save(){
+    const {events,legacyCount}=this;
+    return JSON.stringify({version:2,events,legacyCount,crc:checksum(events,legacyCount)});
+  }
   static load(json){
     if(typeof json!=='string'||json.length>150000)throw Error('Invalid exercise size');
     const data=JSON.parse(json);
-    if(data?.version!==1||!Array.isArray(data.events))throw Error('Unsupported exercise');
+    if(![1,2].includes(data?.version)||!Array.isArray(data.events)||data.events.length>2500)
+      throw Error('Unsupported exercise');
+    const legacy=data.version===1;
+    const fields=legacy?['version','events']:['version','events','legacyCount','crc'];
+    if(Object.keys(data).length!==fields.length||!fields.every(k=>Object.hasOwn(data,k)))
+      throw Error('Invalid save fields');
+    const count=legacy?data.events.length:data.legacyCount;
+    if(!Number.isInteger(count)||count<0||count>data.events.length)throw Error('Invalid legacy length');
+    if(!legacy&&data.crc!==checksum(data.events,count))throw Error('Damaged exercise');
     const lab=new Lab();
+    lab.legacyCount=count;
     for(const entry of data.events){
       if(!Array.isArray(entry)||entry.length!==3||entry[2]===undefined)throw Error('Invalid event');
       lab.run(...entry);
@@ -72,6 +95,8 @@ class Lab {
       const delays=delivered.map(m=>m.arrived-m.created).sort((a,b)=>a-b);
       return {station:i+1,queued:all.filter(m=>m.state==='Queued').length,delivered:delivered.length,
         expired:all.filter(m=>m.state==='Expired').length,replaced:all.filter(m=>m.state==='Replaced').length,
+        expiredWarnings:all.filter(m=>m.kind==='Warning'&&m.state==='Expired').length,
+        overdueReceipts:all.filter(m=>m.kind==='SOS'&&m.state==='At mock server'&&g.now-m.arrived>=5).length,
         expiredSOS:all.filter(m=>m.kind==='SOS'&&m.state==='Expired').length,
         awaitingReceipt:all.filter(m=>m.kind==='SOS'&&m.state==='At mock server').length,
         p95Minutes:delays[Math.ceil(delays.length*.95)-1]??null};
