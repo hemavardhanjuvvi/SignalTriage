@@ -6,6 +6,14 @@ What reaches a village first when the satellite link comes back? Kavach lets you
 
 [Experiment results](results.csv) · [Engineering notes](ENGINEERING.md) · [Community license](LICENSE)
 
+## Compare satellite outages with Vyom
+
+In index.html open **Satellite outage comparison** and choose **Try a 10 min outage**. For your own run, open [Vyom](https://github.com/hemu171/Vyom), download a Kavach trace, then select that JSON file here. The browser reads it locally. Changing the start minute or slot rate reruns both policies without changing the saved exercise.
+
+The one-hour comparison starts all 12 messages at once. Three simulated villages share a single backhaul. The selected rate offers 1, 3 or 6 evenly spaced slots each minute starting at second zero. Only a connected ten-second sample at a scheduled opportunity permits one transfer. Lost slots do not roll forward. Expiry uses the drill clock with minute boundaries. The transfer list records the exact slot offset. SOS delivery means arrival at the mock server. No responder or acknowledgement is simulated here.
+
+Run **node replay.js example-link.json 0 1** to print both transfer histories. Arguments are file, start minute (0–60) and slots per minute. The included trace comes from Pune with all gateways unavailable for the first ten minutes. The link file is untrusted simulation input, never evidence of real connectivity.
+
 ## Run a drill in two minutes
 
 Download the repository as a ZIP, extract it and open **index.html** in a modern browser. The simulator runs offline with no account, packages or external services.

@@ -38,8 +38,17 @@ summary{cursor:pointer;font-weight:650}
 #log{max-height:350px;overflow:auto}
 @media(max-width:650px){.stats{grid-template-columns:1fr 1fr}.stations button{font-size:12px;padding:8px}section{padding:14px}nav button{flex:1}}
 </style>
-<header><b>◈ Kavach</b><small>Field lab / v0.3</small><button id="reset">Reset exercise</button></header>
+<header><b>◈ Kavach</b><small>Field lab / v0.4</small><button id="reset">Reset exercise</button></header>
 <p><strong>Training only.</strong> No real alerts, rescue requests or satellite transmissions. <span id="storage"></span></p>
+<details id="experiment"><summary>Satellite outage comparison · Vyom</summary>
+<p>Run a separate one-hour experiment with three villages sharing one link. Compare the same 12 messages under two policies. Your saved exercise stays untouched.</p>
+<div class="row"><button id="example">Try a 10 min outage</button><label>Or load Vyom JSON <input id="linkFile" type="file" accept=".json,application/json"></label></div>
+<div class="row"><label>Start minute <input type="range" id="begin" min="0" max="60" value="0"><output id="minute">0</output></label>
+<label>Shared slots per minute <select id="rate"><option>1</option><option>3</option><option>6</option></select></label></div>
+<p id="causes"></p><div style="overflow:auto"><table><thead><tr><th>Policy</th><th>Warnings</th><th>SOS</th><th>Longest SOS wait</th><th>Farm</th><th>Expired</th></tr></thead><tbody id="comparison"></tbody></table></div>
+<p id="outcome" role="status"></p>
+<details><summary>Transfers since drill start</summary><pre id="transfers" style="white-space:pre-wrap"></pre></details>
+</details>
 <details open><summary>Exercise controls</summary>
 <p>Start a three-village outage drill or create your own messages below. The preset begins at reconnection. Deadline priority moves warnings ahead of SOS when five minutes or less remain. A waiting SOS gets the next local turn after a warning. Each shared slot transfers one eligible message across the network.</p>
 <div class="row"><button id="short">10 min outage</button><button id="long">35 min outage</button><button id="policy" aria-pressed="false">Deadline priority off</button><button id="slot">Run shared slot</button><button id="cycle">Run 1 min · 3 slots</button><button id="report">Download metrics</button></div>
@@ -63,4 +72,4 @@ summary{cursor:pointer;font-weight:650}
 
 <div id="log"><table><thead><tr><th>ID</th><th>Type</th><th>Payload</th><th>State</th><th>Time left</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 <footer>Each transfer moves one message. A waiting warning gets priority after two consecutive SOS transfers at its station. Farm uploads pause during an active warning. Mock receipts confirm simulated server intake only.</footer>
-<script src="gateway.js"></script><script src="codec.js"></script><script src="lab.js"></script><script src="ui.js"></script></html>
+<script src="gateway.js"></script><script src="codec.js"></script><script src="lab.js"></script><script src="replay.js"></script><script src="ui.js"></script><script src="compare-ui.js"></script></html>

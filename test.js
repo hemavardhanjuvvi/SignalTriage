@@ -96,7 +96,7 @@ test('deadline priority changes warning outcome at constrained capacity',()=>{
   const l=Lab.scenario();l.run(1,'policy');
   assert.equal(Lab.load(l.save()).run(1,'slot').kind,'Warning');
 });
-test('dashboard smoke test with in-memory DOM and storage',()=>{
+test('dashboard smoke test with in-memory DOM and storage',async()=>{
   const vm=require('node:vm'),fs=require('node:fs');
   const read=name=>fs.readFileSync(__dirname+'/'+name,'utf8');
   function element(){
@@ -111,7 +111,12 @@ test('dashboard smoke test with in-memory DOM and storage',()=>{
       localStorage:{getItem:()=>saved,setItem:(k,v)=>saved=v,removeItem:()=>saved=null},confirm:()=>true});
     for(const [,file] of read('index.html').matchAll(/<script src="([^"]+)"/g))vm.runInContext(read(file),ctx,{filename:file});
   }
-  open();ids.short.onclick();ids.policy.onclick();ids.cycle.onclick();
+  open();ids.example.onclick();assert.match(ids.outcome.textContent,/3 of 3/);assert.equal(saved,null);
+  const upload=text=>ids.linkFile.onchange({target:{files:[{size:800,text:async()=>text}]}});
+  await upload('invalid');assert.match(ids.outcome.textContent,/Cannot read/);
+  await upload(example);assert.match(ids.outcome.textContent,/3 of 3/);
+  assert.equal(saved,null);
+  ids.short.onclick();ids.policy.onclick();ids.cycle.onclick();
   assert.equal(ids.heading.textContent,'Flood drill active');
   open();assert.equal(ids.heading.textContent,'Flood drill active');
   ids.site3.onclick();ids.long.onclick();assert.match(ids.risk.textContent,/6 practice SOS/);
@@ -169,5 +174,45 @@ test('deterministic full-length replay conserves every message',()=>{
     const n=l.nodes[r.station-1];
     assert.equal(r.queued+r.expired+r.delivered+r.replaced,n.messages.length);
     for(const m of n.messages)if(m.arrived!==undefined)assert(m.arrived>=m.created&&m.arrived<m.until);
+  }
+});
+const {readLink,compareLink}=require('./replay');
+const example=require('node:fs').readFileSync(__dirname+'/example-link.json','utf8');
+const trace=states=>JSON.stringify({format:'vyom-link-v1',seconds:10,states});
+test('Vyom fixture reproduces full scheduling tradeoff',()=>{
+  const r=compareLink(example);
+  assert.equal(r.seconds.gateway,600);
+  assert.deepEqual(r.results.map(x=>[x.warnings,x.sos,x.maxSOS,x.expired]),[[1,6,1080,2],[3,6,1200,0]]);
+  for(const x of r.results)assert.equal(x.transfers[0].second,600);
+});
+test('reject unknown codes, malformed timebases, extra fields and invalid controls',()=>{
+  for(const bad of ['{}','x'.repeat(4097),trace('1'.repeat(719)),trace('Z'.repeat(720)),
+    example.replace('"seconds":10','"seconds":30'),JSON.stringify({...JSON.parse(example),city:'unknown'})])
+    assert.throws(()=>readLink(bad));
+  for(const [t,c] of [[-1,1],[61,1],[1.5,1],[0,4]])assert.throws(()=>compareLink(example,t,c));
+});
+test('one-hour policy block never delivers even with spare capacity',()=>{
+  const r=compareLink(trace('1'.repeat(360)+'P'.repeat(360)),60,6);
+  assert.equal(r.seconds.policy,3600);
+  for(const x of r.results){assert.equal(x.expired,12);assert.equal(x.maxSOS,null)}
+});
+test('a ten-second opening never creates a whole minute of capacity',()=>{
+  const json=trace('S1'+'G'.repeat(718));
+  assert.equal(compareLink(json,0,1).results[0].transfers.length,0);
+  for(const r of compareLink(json,0,6).results){
+    assert.equal(r.transfers.length,1);assert.equal(r.transfers[0].second,10);
+  }
+});
+test('all mixed-link transfers use valid slots before expiry',()=>{
+  const states='1GPS11'.repeat(120);
+  for(const start of [0,30,60])for(const rate of [1,3,6]){
+    for(const r of compareLink(trace(states),start,rate).results){
+      assert.equal(r.transfers.length+r.expired,12);
+      for(const m of r.transfers){
+        assert.equal(states[start*6+m.second/10],'1');
+        assert.equal(m.second%(60/rate),0);
+        assert(m.second<{Farm:3600,SOS:1800,Warning:900}[m.kind]);
+      }
+    }
   }
 });
