@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Kavach | Village gateway</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1180px;padding:3vw;background:#f6f5ed;color:#163e34;font:16px system-ui}
+header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid #ccd6c9}b{font-size:25px;letter-spacing:-1px}
+small{font: bold 12px monospace;letter-spacing:1px;text-transform:uppercase}
+.hero{margin:24px 0;background:#16493e;color:white;border-radius:20px;padding:30px;position:relative;overflow:hidden}
+.hero svg{position:absolute;right:0;bottom:0;width:42%;opacity:.82}
+.hero div{position:relative;max-width:60%}h1{font:42px Georgia;margin:12px 0}p{line-height:1.5;margin:10px 0}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0}
+article,section{border:1px solid #dce0d5;border-radius:16px;background:white;padding:22px}
+article{display:flex;flex-direction:column;gap:14px}article p{color:#52655e;font-size:14px;margin:0}
+h2{font-size:20px;margin:0}button,select{font:600 14px system-ui;border:1px solid #bdccc2;padding:11px;border-radius:9px;background:white;color:inherit;cursor:pointer}
+button:hover{outline:2px solid #94b2a4}button:disabled{opacity:.5;cursor:default}
+article button,nav button:first-child{margin-top:auto;background:#175747;color:white;border:0}
+#sos,.active{background:#943b24}input{accent-color:#175747;width:100%}
+section{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;margin-top:15px}
+td,th{border-top:1px solid #e4e9e2;padding:12px 6px}footer{margin:18px 0;font-size:14px}#notice{font-size:14px}
+@media(max-width:750px){main{grid-template-columns:1fr}.hero div{max-width:100%}.hero svg{opacity:.14}h1{font-size:34px}}
+</style>
+<header><b>◈ Kavach</b><small>Village 01 / Gateway simulator</small><button id="reset">Reset exercise</button></header>
+<p><strong>Training only.</strong> No real alerts, rescue requests or satellite transmissions. Refreshing clears the session.</p>
+<div class="hero" id="banner">
+<svg viewBox="0 0 420 190" aria-hidden="true"><circle cx="285" cy="83" r="48" fill="#f7ca78"/><path d="M0 160Q110 50 260 120T420 90V190H0" fill="#6da88a"/><path d="M0 134Q140 210 420 99V190H0" fill="#356c53"/><g fill="none" stroke="#cce1a5" stroke-width="2"><path d="M60 190Q200 145 420 126M180 190Q280 151 420 135M285 190Q350 158 420 145M370 190L420 160"/><path d="M134 117V62L110 117M124 90H143L134 62M116 78Q98 62 116 46M151 78Q169 62 151 46M106 88Q78 62 106 36M161 88Q189 62 161 36"/></g></svg>
+<div><small id="clock"></small><h1 id="heading"></h1><p id="summary"></p></div></div>
+<nav><button id="send">Transfer next message</button><button id="link"></button><button id="tick">Advance 5 min</button></nav>
+<main>
+<article><small>01 / Field sensor</small><h2>Soil moisture</h2><label>Simulated reading · <output id="value">22%</output><input type="range" id="soil" value="22" min="0" max="100"></label><p id="local"></p><button id="sample">Record reading</button></article>
+<article><small>02 / Incoming</small><h2>Flood warning drill</h2><p>Queue a test bulletin at the remote server. Transfer it to activate crisis mode at the gateway. It expires 15 simulated minutes after issue.</p><button id="drill">Queue test warning</button></article>
+<article><small>03 / Outgoing</small><h2>Practice SOS</h2><label for="zone">Optional location sharing</label><select id="zone"><option value="Withheld">Do not share</option><option value="North">North zone</option><option value="South">South zone</option></select><button id="sos">Queue practice SOS</button></article>
+</main>
+<section><div class="row"><h2>Message history</h2><small id="count"></small></div>
+<p id="notice" role="status"></p>
+<table><thead><tr><th>ID</th><th>Type</th><th>Payload</th><th>State</th><th>Queue TTL</th></tr></thead><tbody id="rows"></tbody></table></section>
+<footer>Each transfer moves one message. SOS goes first, then warnings. Farm uploads pause during an active warning. Mock receipts confirm simulated server intake only.</footer>
+<script src="gateway.js"></script><script src="ui.js"></script></html>
