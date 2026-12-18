@@ -6,10 +6,12 @@ class Gateway {
     this.messages=[];
     this.warning=null;
     this.reading=null;
+    this.burst=0;
+    this.sequence=null;
   }
   get crisis(){return this.warning!==null && this.warning.until>this.now}
   enqueue(kind,body,ttl){
-    const m={id:this.messages.length+1,kind,body,until:this.now+ttl,state:'Queued'};
+    const m={id:this.messages.length+1,kind,body,created:this.now,until:this.now+ttl,state:'Queued'};
     this.messages.push(m);
     return m;
   }
@@ -29,15 +31,19 @@ class Gateway {
   }
   advance(minutes){
     if(!Number.isSafeInteger(minutes)||minutes<1)throw RangeError('Invalid time');
+    if(minutes>1000000-this.now)throw RangeError('Clock limit reached');
     this.now+=minutes;
     for(const m of this.messages)if(m.until<=this.now&&m.state==='Queued')m.state='Expired';
   }
-  transmit(){
+  transmit(deadline=false){
     if(!this.online)return null;
-    const ranks={SOS:0,Warning:1,Farm:2};
+    const urgent=deadline && this.messages.some(m=>m.kind==='Warning'&&m.state==='Queued'&&m.until-this.now<=5);
+    const ranks={SOS:0,Warning:urgent||this.burst>=2?-1:1,Farm:2};
     const m=this.messages.filter(x=>x.state==='Queued'&&(!this.crisis||x.kind!=='Farm'))
       .sort((a,b)=>ranks[a.kind]-ranks[b.kind]||a.id-b.id)[0];
     if(!m)return null;
+    this.burst=m.kind==='SOS'?this.burst+1:0;
+    m.arrived=this.now;
     if(m.kind==='Warning'){this.warning=m;m.state='At gateway'}
     else m.state='At mock server';
     return m;
@@ -45,6 +51,7 @@ class Gateway {
   acknowledge(id){
     const m=this.messages.find(x=>x.id===id);
     if(!this.online||!m||m.kind!=='SOS'||m.state!=='At mock server')return false;
+    m.received=this.now;
     m.state='Mock receipt';
     return true;
   }

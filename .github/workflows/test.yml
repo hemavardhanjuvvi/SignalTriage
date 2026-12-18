@@ -14,3 +14,7 @@ jobs:
           node-version: 22
       - run: node --check ui.js
       - run: node --test test.js
+      - name: Verify benchmark and Python sensor frames
+        run: |
+          node benchmark.js | diff --strip-trailing-cr results.csv -
+          python3 sensor.py | node -e "const {decodeFrame}=require('./codec');const frames=require('fs').readFileSync(0,'utf8').trim().split(/\s+/);require('assert').deepStrictEqual(frames.map(s=>decodeFrame(s).value),[22,18,33,44,28])"

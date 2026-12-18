@@ -20,20 +20,47 @@ article button,nav button:first-child{margin-top:auto;background:#175747;color:w
 section{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;margin-top:15px}
 td,th{border-top:1px solid #e4e9e2;padding:12px 6px}footer{margin:18px 0;font-size:14px}#notice{font-size:14px}
 @media(max-width:750px){main{grid-template-columns:1fr}.hero div{max-width:100%}.hero svg{opacity:.14}h1{font-size:34px}}
+.stations,.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stations button{text-align:left;white-space:pre-line;line-height:1.7}
+.stations [aria-pressed=true]{background:#16493e;color:white}
+.stats{grid-template-columns:repeat(4,1fr);margin:16px 0}
+.stats div{background:#e5ecdf;border-radius:12px;padding:14px;font-size:13px}
+.stats strong{font-size:26px;display:block}
+details{background:white;padding:16px;border-radius:12px;margin:14px 0}
+summary{cursor:pointer;font-weight:650}
+#frame{width:160px;padding:11px;border:1px solid #aaa;border-radius:8px;font:16px monospace}
+#risk{color:#943b24;font-weight:bold}
+#notice{min-height:22px}
+#network{margin:16px 0}
+#network td,#network th{white-space:nowrap}
+#trend{width:100%;height:64px}
+.hero.active{background:#943b24}
+#log{max-height:350px;overflow:auto}
+@media(max-width:650px){.stats{grid-template-columns:1fr 1fr}.stations button{font-size:12px;padding:8px}section{padding:14px}nav button{flex:1}}
 </style>
-<header><b>◈ Kavach</b><small>Village 01 / Gateway simulator</small><button id="reset">Reset exercise</button></header>
-<p><strong>Training only.</strong> No real alerts, rescue requests or satellite transmissions. Refreshing clears the session.</p>
+<header><b>◈ Kavach</b><small>Field lab / v0.2</small><button id="reset">Reset exercise</button></header>
+<p><strong>Training only.</strong> No real alerts, rescue requests or satellite transmissions. <span id="storage"></span></p>
+<details open><summary>Exercise controls</summary>
+<p>Start a three-village outage drill or create your own messages below. The preset begins at reconnection. Deadline priority moves warnings ahead of SOS when five minutes or less remain. Each shared slot transfers one eligible message across the network.</p>
+<div class="row"><button id="short">10 min outage</button><button id="long">35 min outage</button><button id="policy" aria-pressed="false">Deadline priority off</button><button id="slot">Run shared slot</button><button id="cycle">Run 1 min · 3 slots</button><button id="report">Download metrics</button></div>
+</details>
+<div class="stations"><button id="site1"></button><button id="site2"></button><button id="site3"></button></div>
 <div class="hero" id="banner">
 <svg viewBox="0 0 420 190" aria-hidden="true"><circle cx="285" cy="83" r="48" fill="#f7ca78"/><path d="M0 160Q110 50 260 120T420 90V190H0" fill="#6da88a"/><path d="M0 134Q140 210 420 99V190H0" fill="#356c53"/><g fill="none" stroke="#cce1a5" stroke-width="2"><path d="M60 190Q200 145 420 126M180 190Q280 151 420 135M285 190Q350 158 420 145M370 190L420 160"/><path d="M134 117V62L110 117M124 90H143L134 62M116 78Q98 62 116 46M151 78Q169 62 151 46M106 88Q78 62 106 36M161 88Q189 62 161 36"/></g></svg>
 <div><small id="clock"></small><h1 id="heading"></h1><p id="summary"></p></div></div>
 <nav><button id="send">Transfer next message</button><button id="link"></button><button id="tick">Advance 5 min</button></nav>
+<div class="stats"><div>Queued<strong id="pending"></strong></div><div>Delivered<strong id="delivered"></strong></div><div>Expired<strong id="expired"></strong></div><div>95th percentile delay<strong id="delay"></strong></div></div>
+<p id="notice" role="status"></p><p id="risk" role="alert"></p>
+<details><summary>Sensor input · six-byte test frame</summary><p>Enter a simulated soil reading as hex. Use a new sequence number for each packet. CRC detects errors only.</p>
+<div class="row"><input id="frame" aria-label="Hexadecimal frame" maxlength="12" value="4B010101167D"><button id="generate">Encode slider value</button><button id="ingest">Ingest frame</button></div></details>
 <main>
-<article><small>01 / Field sensor</small><h2>Soil moisture</h2><label>Simulated reading · <output id="value">22%</output><input type="range" id="soil" value="22" min="0" max="100"></label><p id="local"></p><button id="sample">Record reading</button></article>
+<article><small>01 / Field sensor</small><h2>Soil moisture</h2><label>Simulated reading · <output id="value">22%</output><input type="range" id="soil" value="22" min="0" max="100"></label><svg id="trend" viewBox="0 0 240 64" role="img" aria-label="Last twenty samples, newest at right"></svg><p id="local"></p><button id="sample">Record reading</button></article>
 <article><small>02 / Incoming</small><h2>Flood warning drill</h2><p>Queue a test bulletin at the remote server. Transfer it to activate crisis mode at the gateway. It expires 15 simulated minutes after issue.</p><button id="drill">Queue test warning</button></article>
 <article><small>03 / Outgoing</small><h2>Practice SOS</h2><label for="zone">Optional location sharing</label><select id="zone"><option value="Withheld">Do not share</option><option value="North">North zone</option><option value="South">South zone</option></select><button id="sos">Queue practice SOS</button></article>
 </main>
-<section><div class="row"><h2>Message history</h2><small id="count"></small></div>
-<p id="notice" role="status"></p>
-<table><thead><tr><th>ID</th><th>Type</th><th>Payload</th><th>State</th><th>Queue TTL</th></tr></thead><tbody id="rows"></tbody></table></section>
-<footer>Each transfer moves one message. SOS goes first, then warnings. Farm uploads pause during an active warning. Mock receipts confirm simulated server intake only.</footer>
-<script src="gateway.js"></script><script src="ui.js"></script></html>
+<section id="network"><h2>Network comparison</h2><table><thead><tr><th>Village</th><th>Queued</th><th>Delivered</th><th>Expired</th><th>Replaced</th><th>SOS expired</th><th>Awaiting receipt</th><th>P95 delay</th></tr></thead><tbody id="metrics"></tbody></table></section>
+<section><div class="row"><h2 id="history">Message history</h2><small id="count"></small></div>
+
+<div id="log"><table><thead><tr><th>ID</th><th>Type</th><th>Payload</th><th>State</th><th>Time left</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<footer>Each transfer moves one message. A waiting warning gets priority after two consecutive SOS transfers at its station. Farm uploads pause during an active warning. Mock receipts confirm simulated server intake only.</footer>
+<script src="gateway.js"></script><script src="codec.js"></script><script src="lab.js"></script><script src="ui.js"></script></html>

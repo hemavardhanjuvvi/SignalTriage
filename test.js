@@ -19,3 +19,104 @@ test('bad input rejected and latest sample replaces pending sample',()=>{
  const g=new Gateway();assert.throws(()=>g.sos('address'));assert.throws(()=>g.sample(NaN));assert.throws(()=>g.advance(-5));
  const old=g.sample(10),newest=g.sample(50);assert.equal(old.state,'Replaced');assert.equal(g.transmit(),newest);
 });
+
+const Lab=require('./lab'),{encodeFrame,decodeFrame}=require('./codec'),experiment=require('./benchmark');
+test('known packet and all single-bit errors',()=>{
+  const hex=encodeFrame(1,1,22);
+  assert.equal(hex,'4B010101167D');
+  assert.deepEqual(decodeFrame(hex),{site:1,seq:1,value:22});
+  for(let i=0n;i<48n;i++){
+    const bad=(BigInt('0x'+hex)^(1n<<i)).toString(16).padStart(12,'0');
+    assert.throws(()=>decodeFrame(bad));
+  }
+});
+test('sequence wrap, duplicate, wrong station and late frame',()=>{
+  const l=new Lab();
+  for(const seq of [254,255,0])l.run(1,'frame',encodeFrame(1,seq,11));
+  for(const seq of [0,255,128])assert.throws(()=>l.run(1,'frame',encodeFrame(1,seq,99)));
+  assert.throws(()=>l.run(2,'frame',encodeFrame(1,1,66)));
+  assert.equal(l.events.length,3);
+  assert.equal(l.nodes[0].reading,11);
+});
+test('warning has bounded wait under SOS pressure',()=>{
+  const g=new Gateway();
+  for(let i=0;i<40;i++)g.sos('Withheld');
+  g.drill();
+  assert.deepEqual([g.transmit(),g.transmit(),g.transmit()].map(m=>m.kind),['SOS','SOS','Warning']);
+});
+test('shared scheduler skips unavailable stations and rotates',()=>{
+  const l=Lab.scenario();
+  l.run(2,'link');
+  for(const expected of [1,3,1,3]){
+    assert(l.run(1,'slot'));
+    assert.equal(l.cursor,expected%3);
+  }
+  assert.equal(l.report()[1].delivered,0);
+});
+test('replay restores clock, deadlines, link, cursor, receipt and sequence',()=>{
+  const l=Lab.scenario();
+  const m=l.run(1,'slot');
+  l.run(1,'receipt',m.id);
+  l.run(2,'frame',encodeFrame(2,77,17));
+  l.run(3,'link');l.run(2,'tick',3);
+  const copy=Lab.load(l.save());
+  assert.deepEqual(copy,l);
+  assert.deepEqual(copy.run(1,'slot'),l.run(1,'slot'));
+});
+test('invalid saved operations cannot overwrite gateway properties',()=>{
+  for(const entry of [[1,'constructor',null],[4,'slot',null],[1,'tick',-1],[1,'sos','real address'],[1,'sample',null]])
+    assert.throws(()=>Lab.load(JSON.stringify({version:1,events:[entry]})));
+  assert.throws(()=>Lab.load('{'));
+  assert.throws(()=>Lab.load('x'.repeat(150001)));
+});
+test('long outage exposes undelivered SOS without inventing receipts',()=>{
+  for(const r of Lab.scenario(35).report()){
+    assert.equal(r.expiredSOS,r.station);assert.equal(r.awaitingReceipt,0);assert.equal(r.p95Minutes,null);
+  }
+});
+test('expiry boundaries and delivery accounting across 210 trials',()=>{
+  for(let t=1;t<=35;t++)for(let slots=1;slots<=6;slots++){
+    const r=experiment(t,slots);
+    assert.equal(r.sos+r.farms+r.warnings+r.expired+r.pending,12);
+    if(t>=15)assert.equal(r.warnings,0);
+    if(t>=30)assert.equal(r.sos,0);
+  }
+});
+test('reported latency excludes expired and replaced samples',()=>{
+  const l=new Lab();
+  l.run(1,'sample',50);l.run(1,'tick',20);l.run(1,'sample',32);
+  l.run(1,'tick',2);l.run(1,'send');
+  assert.equal(l.report()[0].p95Minutes,2);
+  assert.equal(l.report()[0].replaced,1);
+});
+test('deadline priority changes warning outcome at constrained capacity',()=>{
+  const base=experiment(10,1), urgent=experiment(10,1,true);
+  assert.equal(base.warnings,1);assert.equal(urgent.warnings,3);
+  assert.equal(base.sos,urgent.sos);
+  const l=Lab.scenario();l.run(1,'policy');
+  assert.equal(Lab.load(l.save()).run(1,'slot').kind,'Warning');
+});
+test('dashboard smoke test with in-memory DOM and storage',()=>{
+  const vm=require('node:vm'),fs=require('node:fs');
+  const read=name=>fs.readFileSync(__dirname+'/'+name,'utf8');
+  function element(){
+    return {setAttribute(){},replaceChildren(){},append(){},classList:{toggle(){}},
+      insertRow(){return {cells:[],insertCell(){const cell=element();this.cells.push(cell);return cell}}}};
+  }
+  const ids=Object.fromEntries([...read('index.html').matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],element()]));
+  ids.soil.value='22';
+  let saved=null;
+  function open(){
+    const ctx=vm.createContext({document:{getElementById:id=>ids[id],createElement:element,createElementNS:element},
+      localStorage:{getItem:()=>saved,setItem:(k,v)=>saved=v,removeItem:()=>saved=null},confirm:()=>true});
+    for(const [,file] of read('index.html').matchAll(/<script src="([^"]+)"/g))vm.runInContext(read(file),ctx,{filename:file});
+  }
+  open();ids.short.onclick();ids.policy.onclick();ids.cycle.onclick();
+  assert.equal(ids.heading.textContent,'Flood drill active');
+  open();assert.equal(ids.heading.textContent,'Flood drill active');
+  ids.site3.onclick();ids.long.onclick();assert.match(ids.risk.textContent,/6 practice SOS/);
+  ids.reset.onclick();assert.equal(saved,null);
+  ids.generate.onclick();ids.ingest.onclick();assert.equal(ids.pending.textContent,1);
+  ids.ingest.onclick();assert.match(ids.notice.textContent,/Duplicate/);
+  saved='invalid';open();assert.match(ids.storage.textContent,/Memory/);
+});

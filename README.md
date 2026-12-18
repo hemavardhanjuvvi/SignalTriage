@@ -1,30 +1,52 @@
-# Kavach
+# Kavach · Village gateway lab
 
-Kavach simulates a village gateway sharing an intermittent satellite link between agricultural sensors and emergency drills. Disconnect the link to see which messages stay local, which expire and which move first when service returns.
+What reaches a village first when the satellite link comes back? Kavach lets you put three villages through the same outage, change the order in which traffic moves and measure who waits longer.
 
-**Source-available under the [Kavach Community License](LICENSE).** Personal noncommercial projects, independent contributions and noncommercial academic research are welcome. Company use, including internal experiments and private modifications, requires prior written permission.
+**Training simulator only.** All villages, packets, bulletins, clocks and receipts are synthetic. This software cannot call responders, predict floods, control irrigation or transmit over a satellite.
 
-## Run locally
+[Experiment results](results.csv) · [Engineering notes](ENGINEERING.md) · [Community license](LICENSE)
 
-Open index.html in a modern browser. No installation, accounts or internet needed. Use synthetic data only. The dashboard combines the village and remote operator views for training. Messages live in memory until reset or reload. Time moves only when you advance it.
+## Run a drill in two minutes
 
-## Try an outage
+Download the repository as a ZIP, extract it and open **index.html** in a modern browser. The simulator runs offline with no account, packages or external services.
 
-1. Disconnect. Record a 22% sample. The local threshold indicator works offline. The 25% cutoff is arbitrary and carries no agronomic meaning.
-2. Queue a flood drill and a practice SOS. Attempt a transfer. Neither message can cross the outage.
-3. Reconnect and transfer twice. The SOS reaches the mock server first. The warning reaches the village second. Return the mock receipt. No responder has been dispatched.
-4. Try transferring the farm reading during crisis mode. Advance time by 15 minutes and try again.
-5. Reset and repeat with a 15-minute outage. The expired warning stays in history and cannot activate crisis mode.
+1. Choose **10 min outage**. The clock starts just after reconnection. Each village has one soil sample, one inbound warning and between one and three outgoing practice SOS messages.
+2. Choose **Run 1 min · 3 slots**. Each village sends one SOS. Try returning a mock receipt in the message history. This represents server intake only.
+3. Restart the same outage, turn **Deadline priority** on and repeat the first minute. All three gateways now receive the warning first. Farm uploads pause until its original expiry.
+4. Choose **35 min outage**. All six SOS messages and all three warnings have already expired. A restored link cannot undo a missed deadline.
+5. Download the aggregate CSV before resetting. It excludes payloads and zone choices.
 
-Run node --test test.js with Node 22. gateway.js contains the state machine, ui.js the browser controls. The simulator centralises both ends of the link. It does not authenticate bulletins, persist queues, provide real transport, reach phones or connect to emergency services.
+For manual tests select a village. Its link switch, sensor, SOS, warning and single-message transfer controls affect only that village. The clock, scheduling policy and shared slots span all three. Presets replace the current exercise and reset the scheduling policy.
 
-## Before a field pilot
+## An experiment you can reproduce
 
-Separate the village and server queues. Add encrypted durable storage, unique message IDs across restarts, retry limits, duplicate suppression and a trusted clock. Reserve capacity for inbound warnings so sustained SOS traffic cannot starve them. Replace silent expiry with staffed escalation and visible failure notifications. Validate warning issuer, area, expiry, updates and cancellation. Distinguish server receipt, responder acceptance and resolution.
+A severe bandwidth constraint forces a choice. With a ten-minute outage and one shared transfer per minute, prioritising near-expiry warnings saves two bulletins and adds two minutes to the longest delivered SOS wait.
 
-Test a local public display or staffed relay during tower outages. Ordinary phones need a reachable local network or compatible direct satellite service. Validate terminal and operator permissions, power autonomy, link budget and recurring costs before committing to a satellite product. Keep emergency data separate from farm records and exclude it from commercial sharing. Conduct controlled drills with local authorities before relying on any channel.
+| Policy | Warnings delivered | SOS delivered | Longest SOS wait |
+|---|---:|---:|---:|
+| Bounded SOS priority | 1 / 3 | 6 / 6 | 18 min |
+| Deadline priority | 3 / 3 | 6 / 6 | 20 min |
 
+These are deterministic queue simulations. Real-world performance and safe emergency priorities require independent validation. The [42-case comparison](results.csv) varies outage duration, capacity and policy over 20 minutes after reconnection. Delays include the outage.
+
+## Developer quick start
+
+Use Node.js 22 for tests and Python 3 for the optional packet generator. No package installation is required.
+
+~~~sh
+node --test test.js
+node benchmark.js
+python sensor.py
+~~~
+
+Select Village 01 and paste the first output line into **Sensor input**. Choose **Ingest frame**. Repeat the packet to see duplicate rejection. Use subsequent lines in order to build the chart. The moisture threshold of 25% is illustrative.
+
+## Data and safety
+
+Use synthetic data in a single tab. Browser storage, where available, holds an unencrypted exercise log including zone selections. Refresh replays the log with the simulated clock paused. File URL storage varies by browser. Memory-only mode loses changes on reload. Reset clears this page's save when storage is accessible. Downloaded reports remain on disk.
 
 ## Contributing
 
-Use synthetic data. Run the tests and include a reproducible scenario with each change. Submit public pull requests under the [same license](LICENSE) only if you have the right to do so. Never include credentials, real locations or personal emergency reports.
+Submit reproducible cases using synthetic data and tests. Include the scenario, expected state and observed result. Do not post real emergency reports, locations or credentials.
+
+Kavach is source-available under the [Kavach Community License](LICENSE). Personal noncommercial experimentation, independent contributions and qualifying academic research are welcome. Company use, including internal trials and private modifications, requires prior written permission.
