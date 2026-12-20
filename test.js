@@ -176,7 +176,7 @@ test('deterministic full-length replay conserves every message',()=>{
     for(const m of n.messages)if(m.arrived!==undefined)assert(m.arrived>=m.created&&m.arrived<m.until);
   }
 });
-const {readLink,compareLink}=require('./replay');
+const {readLink,compareLink,firstOutage}=require('./replay');
 const example=require('node:fs').readFileSync(__dirname+'/example-link.json','utf8');
 const trace=states=>JSON.stringify({format:'vyom-link-v1',seconds:10,states});
 test('Vyom fixture reproduces full scheduling tradeoff',()=>{
@@ -215,4 +215,31 @@ test('all mixed-link transfers use valid slots before expiry',()=>{
       }
     }
   }
+});
+test('first outage picks the earliest window start a trace can use',()=>{
+  assert.equal(firstOutage(example),0);
+  assert.equal(firstOutage(trace('1'.repeat(720))),null);
+  assert.equal(firstOutage(trace('1'.repeat(185)+'S'+'1'.repeat(534))),30);
+  assert.equal(firstOutage(trace('1'.repeat(365)+'P'+'1'.repeat(354))),60);
+  assert.equal(firstOutage(trace('1'.repeat(366)+'G'.repeat(354))),null);
+  const states='1'.repeat(180)+'G'.repeat(120)+'1'.repeat(420),r=compareLink(trace(states),firstOutage(trace(states)));
+  assert.equal(r.link,states.slice(180,540));
+  for(const x of r.results)assert.equal(x.transfers[0].second,1200);
+});
+test('comparison timeline and first-outage control render from a loaded trace',()=>{
+  const vm=require('node:vm'),fs=require('node:fs'),read=name=>fs.readFileSync(__dirname+'/'+name,'utf8');
+  const element=()=>{const e={children:[],setAttribute(k,v){this[k]=v},append(...c){this.children.push(...c)},
+    replaceChildren(){this.children=[]},classList:{toggle(){}},insertRow(){return {cells:[],insertCell(){const c=element();this.cells.push(c);return c}}}};return e};
+  const ids=Object.fromEntries([...read('index.html').matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],element()]));
+  ids.soil.value='22';
+  const ctx=vm.createContext({document:{getElementById:id=>ids[id],createElement:element,createElementNS:element},
+    localStorage:{getItem:()=>null,setItem(){},removeItem(){}},confirm:()=>true});
+  for(const [,file] of read('index.html').matchAll(/<script src="([^"]+)"/g))vm.runInContext(read(file),ctx,{filename:file});
+  assert(ids.trend.children.some(c=>/appear here/.test(c.textContent)));
+  ids.example.onclick();
+  assert.equal(ids.jump.disabled,false);
+  const transfers=ids.timeline.children.filter(c=>c.width===4).length;
+  assert.equal(transfers,compareLink(example).results.reduce((n,r)=>n+r.transfers.length,0));
+  ids.begin.value=30;ids.begin.oninput();ids.jump.onclick();
+  assert.equal(ids.begin.value,0);
 });

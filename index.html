@@ -36,17 +36,21 @@ summary{cursor:pointer;font-weight:650}
 #trend{width:100%;height:64px}
 .hero.active{background:#943b24}
 #log{max-height:350px;overflow:auto}
+#timeline{width:100%;margin-top:8px;font:13px system-ui;fill:#163e34}#timeline:empty{display:none}.scroll{overflow-x:auto}@media(max-width:650px){#timeline{min-width:620px}}
+.legend[hidden]{display:none}.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#52655e}.legend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
 @media(max-width:650px){.stats{grid-template-columns:1fr 1fr}.stations button{font-size:12px;padding:8px}section{padding:14px}nav button{flex:1}}
 </style>
-<header><b>◈ Kavach</b><small>Field lab / v0.4</small><button id="reset">Reset exercise</button></header>
+<header><b>◈ Kavach</b><small>Field lab / v0.5</small><button id="reset">Reset exercise</button></header>
 <p><strong>Training only.</strong> No real alerts, rescue requests or satellite transmissions. <span id="storage"></span></p>
 <details id="experiment"><summary>Satellite outage comparison · Vyom</summary>
 <p>Run a separate one-hour experiment with three villages sharing one link. Compare the same 12 messages under two policies. Your saved exercise stays untouched.</p>
 <div class="row"><button id="example">Try a 10 min outage</button><label>Or load Vyom JSON <input id="linkFile" type="file" accept=".json,application/json"></label></div>
 <div class="row"><label>Start minute <input type="range" id="begin" min="0" max="60" value="0"><output id="minute">0</output></label>
-<label>Shared slots per minute <select id="rate"><option>1</option><option>3</option><option>6</option></select></label></div>
+<label>Shared slots per minute <select id="rate"><option>1</option><option>3</option><option>6</option></select></label><button id="jump" disabled>Start at first outage</button></div>
 <p id="causes"></p><div style="overflow:auto"><table><thead><tr><th>Policy</th><th>Warnings</th><th>SOS</th><th>Longest SOS wait</th><th>Farm</th><th>Expired</th></tr></thead><tbody id="comparison"></tbody></table></div>
 <p id="outcome" role="status"></p>
+<div class="scroll"><svg id="timeline" viewBox="0 0 810 116" role="img" aria-label="Link state over the hour and the time of each transfer under both policies"></svg></div>
+<p class="legend" id="legend" hidden><span style="--c:#6da88a">Connected</span><span style="--c:#3f4f6b">Gateway outage</span><span style="--c:#8b6bb0">Policy block</span><span style="--c:#b9c2bd">Sky gap</span><span style="--c:#943b24">SOS</span><span style="--c:#d9a23a">Warning</span><span style="--c:#175747">Farm</span></p>
 <details><summary>Transfers since drill start</summary><pre id="transfers" style="white-space:pre-wrap"></pre></details>
 </details>
 <details open><summary>Exercise controls</summary>

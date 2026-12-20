@@ -9,6 +9,11 @@ function readLink(json){
     throw Error('Expected 720 ten-second Vyom link samples.');
   return data.states;
 }
+// Minute of the first non-connected sample that can still begin a one-hour window.
+function firstOutage(json){
+  const index=readLink(json).search(/[GPS]/);
+  return index<0||index>=366?null:Math.floor(index/6);
+}
 function compareLink(json,start=0,capacity=1){
   const states=readLink(json);
   if(!Number.isInteger(start)||start<0||start>60||![1,3,6].includes(capacity))
@@ -39,13 +44,15 @@ function compareLink(json,start=0,capacity=1){
       sos:sos.length,maxSOS:sos.at(-1)?.second??null,farm:byKind('Farm').length,
       expired:l.report().reduce((n,r)=>n+r.expired,0),transfers};
   }
-  return {start,capacity,seconds,results:[replay(false),replay(true)]};
+  return {start,capacity,seconds,link:windowStates,results:[replay(false),replay(true)]};
 }
 if(typeof module!=='undefined'){
-  module.exports={readLink,compareLink};
+  module.exports={readLink,compareLink,firstOutage};
   if(require.main===module){
     const fs=require('node:fs'),path=process.argv[2]||__dirname+'/example-link.json';
     if(!fs.statSync(path).isFile()||fs.statSync(path).size>4096)throw Error('Invalid trace file');
-    console.log(JSON.stringify(compareLink(fs.readFileSync(path,'utf8'),Number(process.argv[3]??0),Number(process.argv[4]??1)),null,2));
+    const json=fs.readFileSync(path,'utf8');
+    const start=process.argv[3]==='first'?firstOutage(json)??0:Number(process.argv[3]??0);
+    console.log(JSON.stringify(compareLink(json,start,Number(process.argv[4]??1)),null,2));
   }
 }

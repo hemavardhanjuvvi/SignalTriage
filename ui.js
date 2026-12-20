@@ -33,6 +33,14 @@ function trend(g){
   const svg=get('trend');
   svg.replaceChildren();
   const readings=g.messages.filter(m=>m.kind==='Farm').slice(-20);
+  const mark=(tag,attrs,text)=>{
+    const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+    if(text!==undefined)node.textContent=text;
+    svg.append(node);
+  };
+  if(!readings.length)return mark('text',{x:120,y:36,'text-anchor':'middle',fill:'#8a9a92','font-size':11},'Recorded readings appear here');
+  mark('line',{x1:0,x2:240,y1:47,y2:47,stroke:'#b85a2c','stroke-dasharray':'3 3','stroke-width':1});
   readings.forEach((m,i)=>{
     const bar=document.createElementNS('http://www.w3.org/2000/svg','rect');
     const v=parseFloat(m.body),h=Math.max(1,v*.6);

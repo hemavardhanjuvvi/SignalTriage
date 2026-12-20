@@ -1,7 +1,38 @@
 'use strict';
 let linkData=null,loadId=0;
+const svgNS='http://www.w3.org/2000/svg';
+function shape(tag,attrs,text){
+  const node=document.createElementNS(svgNS,tag);
+  for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+  if(text!==undefined)node.textContent=text;
+  return node;
+}
+// 60 minutes as 360 ten-second columns, two pixels each, after a 90 pixel label column.
+function timeline(link,results){
+  const svg=get('timeline'),colours={'1':'#6da88a',G:'#3f4f6b',P:'#8b6bb0',S:'#b9c2bd'};
+  const kinds={SOS:'#943b24',Warning:'#d9a23a',Farm:'#175747'};
+  svg.replaceChildren();
+  get('legend').hidden=false;
+  svg.append(shape('text',{x:0,y:15},'Link'));
+  for(let i=0;i<link.length;){
+    let j=i;while(j<link.length&&link[j]===link[i])j++;
+    svg.append(shape('rect',{x:90+2*i,y:4,width:2*(j-i),height:14,fill:colours[link[i]]}));
+    i=j;
+  }
+  results.forEach((r,row)=>{
+    const y=34+row*30;
+    svg.append(shape('text',{x:0,y:y+13},r.policy));
+    svg.append(shape('rect',{x:90,y:y+8,width:720,height:2,fill:'#e4e9e2'}));
+    for(const m of r.transfers)svg.append(shape('rect',{x:89+m.second/5,y,width:4,height:18,rx:1,fill:kinds[m.kind]}));
+  });
+  for(const minute of [0,15,30,45,60])
+    svg.append(shape('text',{x:Math.min(90+minute*12,800),y:110,'text-anchor':minute===60?'end':'middle'},minute+' min'));
+}
 function clearComparison(message){
   get('comparison').replaceChildren();
+  get('timeline').replaceChildren();
+  get('legend').hidden=true;
+  get('jump').disabled=linkData===null;
   put('outcome',message);
   put('causes','');
   put('transfers','');
@@ -10,7 +41,7 @@ function compare(){
   put('minute',get('begin').value);
   if(linkData===null)return;
   try{
-    const {results,seconds}=compareLink(linkData,Number(get('begin').value),Number(get('rate').value));
+    const {results,seconds,link}=compareLink(linkData,Number(get('begin').value),Number(get('rate').value));
     get('comparison').replaceChildren();
     const fmt=s=>s===null?'—':Math.floor(s/60)+'m '+s%60+'s';
     for(const r of results)tableRow('comparison',[r.policy,r.warnings+'/3',r.sos+'/6',fmt(r.maxSOS),r.farm+'/3',r.expired]);
@@ -18,15 +49,22 @@ function compare(){
     put('causes','Shared link · '+fmt(seconds.connected)+' up · '+fmt(seconds.gateway)+' gateway outage · '+fmt(seconds.sky)+' sky gap · '+fmt(seconds.policy)+' policy block');
     const delay=a.maxSOS===null||b.maxSOS===null?'': ' Longest delivered SOS wait changed from '+fmt(a.maxSOS)+' to '+fmt(b.maxSOS)+'.';
     put('outcome','Deadline priority delivered '+b.warnings+' of 3 warnings versus '+a.warnings+' with bounded priority.'+delay);
+    timeline(link,results);
     put('transfers',results.map(r=>r.policy+'\n'+(r.transfers.map(m=>fmt(m.second)+' · Village '+m.station+' · '+m.kind).join('\n')||'No transfers')).join('\n\n'));
   }catch(e){clearComparison(e.message)}
 }
 get('begin').oninput=get('rate').onchange=compare;
+get('jump').onclick=()=>{
+  const minute=linkData===null?null:firstOutage(linkData);
+  if(minute===null)return put('outcome','This trace has no outage that can start a one-hour window.');
+  get('begin').value=minute;compare();
+};
 get('example').onclick=()=>{
   loadId++;
   get('linkFile').value='';
   get('begin').value=0;get('rate').value=1;
   linkData=JSON.stringify({format:'vyom-link-v1',seconds:10,states:'G'.repeat(60)+'1'.repeat(660)});
+  get('jump').disabled=false;
   compare();
 };
 get('linkFile').onchange=async event=>{
@@ -38,6 +76,6 @@ get('linkFile').onchange=async event=>{
     const raw=await file.text();
     if(request!==loadId)return;
     readLink(raw);
-    linkData=raw;compare();
+    linkData=raw;get('jump').disabled=false;compare();
   }catch(e){if(request===loadId)clearComparison(e.message)}
 };
