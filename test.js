@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
 const test=require('node:test'),assert=require('node:assert/strict'),Gateway=require('./gateway');
 test('offline drill cannot activate gateway, delayed warning keeps original expiry',()=>{
  const g=new Gateway();g.online=false;g.drill();assert.equal(g.transmit(),null);assert(!g.crisis);
@@ -301,4 +303,40 @@ test('CAP export is a well-formed CAP 1.2 exercise with drill times',()=>{
   assert.doesNotMatch(xml,/<drill>|& "/);
   assert.equal(capTime(24*60),'2026-01-02T06:00:00+05:30');
   assert.throws(()=>capAlert(g.sos('North'),2));
+});
+test('Vyom v2 traces add rain fade and stay strict about codes',()=>{
+  const v2=s=>JSON.stringify({format:'vyom-link-v2',seconds:10,states:s});
+  const states='1'.repeat(60)+'R'.repeat(60)+'1'.repeat(600);
+  assert.equal(readLink(v2(states)),states);
+  assert.throws(()=>readLink(trace(states)),/720/);
+  assert.throws(()=>readLink(v2('X'.repeat(720))),/720/);
+  assert.equal(firstOutage(v2(states)),10);
+  const r=compareLink(v2(states),10,1);
+  assert.equal(r.seconds.rain,600);
+  for(const x of r.results)for(const m of x.transfers)assert(m.second>=600);
+});
+test('BPv7 bundles are deterministic CBOR with valid CRC-16 and no zone data',()=>{
+  const {bundle,bundles,crc16x25,cbor}=require('./bundle'),g=new Gateway();
+  assert.equal(crc16x25(Buffer.from('123456789')),0x906e);
+  assert.deepEqual(cbor(1800000),[0x1a,0x00,0x1b,0x77,0x40]);
+  const s=g.sos('North'),b=bundle(s,2),text=Buffer.from(b).toString('latin1');
+  assert.equal(b[0],0x9f);assert.equal(b.at(-1),0xff);assert.equal(b[1],0x89);
+  assert.doesNotMatch(text,/North/);assert.match(text,/\/\/kavach-v2\/sos/);assert.match(text,/\/\/mock-server\/sos/);
+  assert.deepEqual(bundle(s,2),b);
+  // Recompute the primary block CRC: zero the two CRC bytes and compare.
+  const end=b.indexOf(0x86,2),primary=Buffer.from(b.slice(1,end)),crc=primary.readUInt16BE(primary.length-2);
+  primary.writeUInt16BE(0,primary.length-2);assert.equal(crc16x25(primary),crc);
+  const w=g.drill();assert.match(Buffer.from(bundle(w,2)).toString('latin1'),/\/\/bulletin-server\/drill/);
+  assert.equal(bundles([s,w],2).length,bundle(s,2).length+bundle(w,2).length);
+  assert.throws(()=>bundle(s,4));
+});
+test('every source file carries the licence header and the licence is PolyForm Noncommercial',()=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.name.startsWith('.')||['vendor','node_modules','licenses'].includes(e.name)?[]:
+    e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);
+  const files=walk(__dirname).filter(f=>/\.(js|py|html)$/.test(f));
+  assert(files.length>5);
+  for(const f of files)assert.match(fs.readFileSync(f,'utf8').slice(0,400),/SPDX-License-Identifier: PolyForm-Noncommercial-1\.0\.0[\s\S]*Required Notice: Copyright 2026 Hemavardhan Juvvi/,f);
+  assert.match(fs.readFileSync(__dirname+'/LICENSE','utf8'),/^# PolyForm Noncommercial License 1\.0\.0/);
+  assert.match(fs.readFileSync(__dirname+'/NOTICE','utf8'),/^Required Notice: Copyright 2026 Hemavardhan Juvvi/);
 });

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
 'use strict';
 // CAP 1.2 (OASIS, ITU-T X.1303) document for a drill bulletin, the format behind India's SACHET.
 // Status is always Exercise. Simulated minutes count from an arbitrary drill epoch, 06:00 IST.

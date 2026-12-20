@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 · Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171) -->
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Kavach | Village gateway</title>
@@ -50,7 +51,7 @@ summary{cursor:pointer;font-weight:650}
 <p id="causes"></p><div style="overflow:auto"><table><thead><tr><th>Policy</th><th>Warnings</th><th>SOS</th><th>Longest SOS wait</th><th>Farm</th><th>Expired</th></tr></thead><tbody id="comparison"></tbody></table></div>
 <p id="outcome" role="status"></p>
 <div class="scroll"><svg id="timeline" viewBox="0 0 810 146" role="img" aria-label="Link state over the hour and the time of each transfer under both policies"></svg></div>
-<p class="legend" id="legend" hidden><span style="--c:#6da88a">Connected</span><span style="--c:#3f4f6b">Gateway outage</span><span style="--c:#8b6bb0">Policy block</span><span style="--c:#b9c2bd">Sky gap</span><span style="--c:#c4574f">Measured dish loss</span><span style="--c:#943b24">SOS</span><span style="--c:#d9a23a">Warning</span><span style="--c:#175747">Farm</span></p>
+<p class="legend" id="legend" hidden><span style="--c:#6da88a">Connected</span><span style="--c:#3f4f6b">Gateway outage</span><span style="--c:#8b6bb0">Policy block</span><span style="--c:#b9c2bd">Sky gap</span><span style="--c:#5b7fd6">Rain fade</span><span style="--c:#c4574f">Measured dish loss</span><span style="--c:#943b24">SOS</span><span style="--c:#d9a23a">Warning</span><span style="--c:#175747">Farm</span></p>
 <details><summary>Transfers since drill start</summary><pre id="transfers" style="white-space:pre-wrap"></pre></details>
 </details>
 <details open><summary>Exercise controls</summary>
@@ -72,8 +73,8 @@ summary{cursor:pointer;font-weight:650}
 <article><small>03 / Outgoing</small><h2>Practice SOS</h2><label for="zone">Optional location sharing</label><select id="zone"><option value="Withheld">Do not share</option><option value="North">North zone</option><option value="South">South zone</option></select><button id="sos">Queue practice SOS</button></article>
 </main>
 <section id="network"><h2>Network comparison</h2><table><thead><tr><th>Village</th><th>Queued</th><th>Delivered</th><th>Expired</th><th>Replaced</th><th>SOS expired</th><th>Warnings missed</th><th>Awaiting receipt</th><th>Overdue</th><th>P95 delay</th></tr></thead><tbody id="metrics"></tbody></table></section>
-<section><div class="row"><h2 id="history">Message history</h2><small id="count"></small></div>
+<section><div class="row"><h2 id="history">Message history</h2><small id="count"></small><button id="bundles">Download BPv7 bundles</button></div>
 
 <div id="log"><table><thead><tr><th>ID</th><th>Type</th><th>Payload</th><th>State</th><th>Time left</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 <footer>Each transfer moves one message. A waiting warning gets priority after two consecutive SOS transfers at its station. Farm uploads pause during an active warning. Mock receipts confirm simulated server intake only.</footer>
-<script src="gateway.js"></script><script src="codec.js"></script><script src="lab.js"></script><script src="cap.js"></script><script src="replay.js"></script><script src="ui.js"></script><script src="compare-ui.js"></script></html>
+<script src="gateway.js"></script><script src="codec.js"></script><script src="lab.js"></script><script src="cap.js"></script><script src="bundle.js"></script><script src="replay.js"></script><script src="ui.js"></script><script src="compare-ui.js"></script></html>

@@ -1,0 +1,18 @@
+{
+  "name": "kavach",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Village gateway lab: emergency warnings, SOS and farm traffic over an intermittent satellite backhaul, with contact-plan scheduling, Bundle Protocol v7 and CAP 1.2 export.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": "Hemavardhan Juvvi (https://github.com/hemu171)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hemu171/Kavach.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test.js && node benchmark.js | diff --strip-trailing-cr results.csv -"
+  }
+}

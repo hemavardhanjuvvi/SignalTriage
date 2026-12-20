@@ -1,13 +1,16 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
 'use strict';
 const DrillLab=typeof module==='undefined'?Lab:require('./lab');
 const SAMPLES=720;
-// Vyom link traces: 720 ten-second samples. 1 connected, G gateway, P policy, S sky.
+// Vyom link traces: 720 ten-second samples. 1 connected, G gateway, P policy, S sky, R rain (v2 only).
 function readVyom(json){
   if(json.length>4096)throw Error('Expected a small Vyom JSON file.');
   let data;
   try{data=JSON.parse(json)}catch{throw Error('Cannot read JSON. Download a new trace from Vyom.')}
-  if(data?.format!=='vyom-link-v1'||data.seconds!==10||Object.keys(data).length!==3||
-    typeof data.states!=='string'||data.states.length!==SAMPLES||/[^1GPS]/.test(data.states))
+  const codes={'vyom-link-v1':/[^1GPS]/,'vyom-link-v2':/[^1GPSR]/}[data?.format];
+  if(!codes||data.seconds!==10||Object.keys(data).length!==3||
+    typeof data.states!=='string'||data.states.length!==SAMPLES||codes.test(data.states))
     throw Error('Expected 720 ten-second Vyom link samples.');
   return data.states;
 }
@@ -39,7 +42,7 @@ function readLink(text){
 }
 // Minute of the first lost sample that can still begin a one-hour window.
 function firstOutage(text){
-  const index=readLink(text).search(/[GPSX]/);
+  const index=readLink(text).search(/[GPSRX]/);
   return index<0||index>=366?null:Math.floor(index/6);
 }
 const traffic=()=>[1,2,3].flatMap(s=>[{station:s,kind:'Farm',deadline:60},{station:s,kind:'Warning',deadline:15},
@@ -83,8 +86,8 @@ function compareLink(text,start=0,capacity=1){
   if(!Number.isInteger(start)||start<0||start>60||![1,3,6].includes(capacity))
     throw RangeError('Choose a whole starting minute from 0 to 60 and a valid slot rate.');
   const windowStates=states.slice(start*6,start*6+360);
-  const seconds={connected:0,gateway:0,policy:0,sky:0,measured:0,unmeasured:0};
-  const causes={'1':'connected',G:'gateway',P:'policy',S:'sky',X:'measured',N:'unmeasured'};
+  const seconds={connected:0,gateway:0,policy:0,sky:0,rain:0,measured:0,unmeasured:0};
+  const causes={'1':'connected',G:'gateway',P:'policy',S:'sky',R:'rain',X:'measured',N:'unmeasured'};
   for(const code of windowStates)seconds[causes[code]]+=10;
   // All three stations share a backhaul. Unused or lost slots never accumulate.
   const slots=[];

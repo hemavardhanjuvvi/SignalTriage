@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
 'use strict';
 let linkData=null,loadId=0;
 const svgNS='http://www.w3.org/2000/svg';
@@ -9,7 +11,7 @@ function shape(tag,attrs,text){
 }
 // 60 minutes as 360 ten-second columns, two pixels each, after a 90 pixel label column.
 function timeline(link,results){
-  const svg=get('timeline'),colours={'1':'#6da88a',G:'#3f4f6b',P:'#8b6bb0',S:'#b9c2bd',X:'#c4574f',N:'#ffffff'};
+  const svg=get('timeline'),colours={'1':'#6da88a',G:'#3f4f6b',P:'#8b6bb0',S:'#b9c2bd',R:'#5b7fd6',X:'#c4574f',N:'#ffffff'};
   const kinds={SOS:'#943b24',Warning:'#d9a23a',Farm:'#175747'};
   svg.replaceChildren();
   get('legend').hidden=false;
@@ -46,7 +48,7 @@ function compare(){
     const fmt=s=>s===null?'—':Math.floor(s/60)+'m '+s%60+'s';
     for(const r of results)tableRow('comparison',[r.policy,r.warnings+'/3',r.sos+'/6',fmt(r.maxSOS),r.farm+'/3',r.expired]);
     const [a,b,c]=results;
-    const labels={gateway:'gateway outage',sky:'sky gap',policy:'policy block',measured:'measured loss',unmeasured:'not recorded'};
+    const labels={gateway:'gateway outage',sky:'sky gap',rain:'rain fade',policy:'policy block',measured:'measured loss',unmeasured:'not recorded'};
     put('causes','Shared link · '+fmt(seconds.connected)+' up'+Object.entries(labels).filter(([k])=>seconds[k]).map(([k,v])=>' · '+fmt(seconds[k])+' '+v).join(''));
     const warn=a.warnings===b.warnings?'Both live policies delivered '+a.warnings+' of 3 warnings.':
       'Deadline priority delivered '+b.warnings+' of 3 warnings versus '+a.warnings+' with bounded priority.';

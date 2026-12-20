@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
 'use strict';
 const get=id=>document.getElementById(id);
 const put=(id,text)=>get(id).textContent=text;
@@ -115,6 +117,14 @@ get('sample').onclick=()=>act('sample',+get('soil').value);
 get('sos').onclick=()=>{act('sos',get('zone').value);get('zone').selectedIndex=0};
 for(const a of ['drill','send','slot','link','policy'])get(a).onclick=()=>act(a);
 get('tick').onclick=()=>act('tick',5);
+get('bundles').onclick=()=>{
+  const g=lab.nodes[site-1];
+  if(!g.messages.length)return put('notice','No messages at this village to export.');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([bundles(g.messages,site)],{type:'application/cbor-seq'}));
+  a.download='kavach-v'+site+'-bundles.cbor';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
 get('cap').onclick=()=>{
   const m=lab.nodes[site-1].messages.filter(x=>x.kind==='Warning').at(-1);
   if(!m)return put('notice','Queue a test warning before exporting CAP.');

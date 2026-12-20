@@ -1,10 +1,19 @@
 # Kavach · Village gateway lab
 
+[![Tests](https://github.com/hemu171/Kavach/actions/workflows/test.yml/badge.svg)](https://github.com/hemu171/Kavach/actions/workflows/test.yml) ![Licence: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/licence-PolyForm%20Noncommercial%201.0.0-blue)
+
 What reaches a village first when the satellite link comes back? Kavach lets you put three villages through the same outage, change the order in which traffic moves and measure who waits longer.
 
 **Training simulator only.** All villages, packets, bulletins, clocks and receipts are synthetic. This software cannot call responders, predict floods, control irrigation or transmit over a satellite.
 
-[Experiment results](results.csv) · [Engineering notes](ENGINEERING.md) · [Community license](LICENSE)
+[Experiment results](results.csv) · [Engineering notes](ENGINEERING.md) · [Licensing](COMMERCIAL.md)
+
+| Kavach does | Standard or source | Checked against |
+|---|---|---|
+| Schedules warnings, SOS and farm data over one shared, intermittent backhaul | Bounded and deadline priority, plus a contact-plan scheduler from DTN contact graph routing | An independent maximum-matching solver on 900 random traces |
+| Replays real or simulated link loss | Vyom traces (v1, and v2 with rain fade) and Starlink dish history CSV | Slot and expiry rules on every transfer |
+| Exports drill traffic as Bundle Protocol v7 | RFC 9171 bundles, CBOR with CRC-16/X.25 | Decoded and re-encoded byte for byte by [pyD3TN](https://pypi.org/project/pyD3TN/) from the µD3TN project in CI |
+| Exports drill bulletins as alerts | OASIS CAP 1.2, the format behind India's SACHET | Schema element order and XML well-formedness |
 
 ## Compare satellite outages with Vyom
 
@@ -26,7 +35,15 @@ A test checks the plan against an independent maximum-matching solver on 900 ran
 
 ## Real Starlink dish history
 
-The file picker also takes a CSV with a header row that includes a pop_ping_drop_rate column, one row per second. That is the per-second drop rate a dish reports and that [starlink-grpc-tools](https://github.com/sparky8512/starlink-grpc-tools) records in bulk history mode. Add the header row if your export lacks one. Each ten-second block counts as connected when its mean drop rate is below one half. Otherwise it counts as measured loss. Kavach uses up to two hours of rows, and marks anything after the recording ends as not recorded, with no slots. Everything is read in the browser and nothing is uploaded.
+Vyom v2 traces add R for samples lost to monsoon rain fade, shown in blue on the timeline. The file picker also takes a CSV with a header row that includes a pop_ping_drop_rate column, one row per second. That is the per-second drop rate a dish reports and that [starlink-grpc-tools](https://github.com/sparky8512/starlink-grpc-tools) records in bulk history mode. Add the header row if your export lacks one. Each ten-second block counts as connected when its mean drop rate is below one half. Otherwise it counts as measured loss. Kavach uses up to two hours of rows, and marks anything after the recording ends as not recorded, with no slots. Everything is read in the browser and nothing is uploaded.
+
+## Bundle Protocol v7 export
+
+**Download BPv7 bundles** saves every message at the selected village as RFC 9171 bundles in one CBOR sequence file (RFC 8742). Each bundle has a primary block and a payload block, both with CRC-16/X.25. Lifetimes equal the drill expiry, and creation times count in DTN time from the same drill start as the CAP export. SOS and farm bundles go from dtn://kavach-vN/… to dtn://mock-server/…. Warnings go from dtn://bulletin-server/drill to the village. The payload is a short JSON note that says Exercise only. Zone choices are never exported. µD3TN, dtn7 and ION can read the same format, so drill traffic can be replayed through a real DTN stack in a test network.
+
+~~~sh
+node tools/sample-bundles.js | python3 tools/verify_bundles.py   # pip install pyd3tn cbor2
+~~~
 
 ## CAP export
 
@@ -63,6 +80,7 @@ Use Node.js 22 for tests and Python 3 for the optional packet generator. No pack
 node --test test.js
 node benchmark.js
 node replay.js example-link.json first 1
+npm test
 python sensor.py
 ~~~
 
@@ -76,7 +94,19 @@ Use synthetic data in a single tab. Browser storage, where available, holds an u
 
 Submit reproducible cases using synthetic data and tests. Include the scenario, expected state and observed result. Do not post real emergency reports, locations or credentials.
 
-Kavach is source-available under the [Kavach Community License](LICENSE). Personal noncommercial experimentation, independent contributions and qualifying academic research are welcome. Company use, including internal trials and private modifications, requires prior written permission.
+## Related projects
+
+| Project | Focus | Relation to Kavach |
+|---|---|---|
+| [ION](https://sourceforge.net/projects/ion-dtn/), [µD3TN](https://gitlab.com/d3tn/ud3tn), [dtn7](https://github.com/dtn7) | Delay-tolerant networking stacks | Contact-plan scheduling idea, BPv7 export format, pyD3TN in CI |
+| [Meshtastic](https://github.com/meshtastic), Serval, Briar | Off-grid messaging over mesh radios | Real devices and networks. Kavach only simulates a gateway queue |
+| [SACHET](https://sachet.ndma.gov.in) (NDMA, C-DOT) | India's CAP-based public warning system | CAP 1.2 export format |
+| [starlink-grpc-tools](https://github.com/sparky8512/starlink-grpc-tools) | Starlink dish telemetry | Dish history import |
+| [Vyom](https://github.com/hemu171/Vyom) | LEO link simulation for Indian terminals | Link traces, including rain fade |
+
+## Licence
+
+Kavach is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). Personal research, study and hobby use, and use by educational, research, charitable, public safety and government organisations, is free. Company and other commercial use needs a commercial licence; see [COMMERCIAL.md](COMMERCIAL.md). Keep the [NOTICE](NOTICE) file with every copy. Cite with [CITATION.cff](CITATION.cff), contribute under [CONTRIBUTING.md](CONTRIBUTING.md) and report security problems as described in [SECURITY.md](SECURITY.md).
 
 ## Recovery checks in v0.3
 

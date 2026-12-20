@@ -18,3 +18,7 @@ jobs:
         run: |
           node benchmark.js | diff --strip-trailing-cr results.csv -
           python3 sensor.py | node -e "const {decodeFrame}=require('./codec');const frames=require('fs').readFileSync(0,'utf8').trim().split(/\s+/);require('assert').deepStrictEqual(frames.map(s=>decodeFrame(s).value),[22,18,33,44,28])"
+      - name: Decode exported bundles with pyD3TN (uD3TN project)
+        run: |
+          pip install pyd3tn cbor2
+          node tools/sample-bundles.js | python3 tools/verify_bundles.py
