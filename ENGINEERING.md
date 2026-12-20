@@ -52,3 +52,11 @@ The local save stores a version and ordered triples of station, action and argum
 - Model variable packet sizes, loss, acknowledgement traffic, power failures and actual terminal capacity. Exercise failover with independent ground paths.
 - Test last-mile reach with local operators. Distinguish gateway receipt, resident notification, responder acceptance and resolution. Establish staffed escalation for missed deadlines.
 - Obtain hardware, radio, security and operational approvals and validate with authorised partners before any real deployment.
+
+## Comparison replay
+
+replay.js turns a link trace into slot opportunities, then runs the same twelve messages three ways. Bounded and Deadline replay the real Lab, so they use the same gateway code as the dashboard. Contact plan is offline. It treats each message as a unit job with a deadline at its expiry minute. Moore–Hodgson selection is optimal for the number of on-time unit jobs on a fixed slot sequence. A message is placed in a slot only if every remaining selected message still fits the later slots in deadline order. Dish history CSV rows are averaged in ten-second blocks. N blocks after the recording ends carry no slots.
+
+## CAP 1.2 export
+
+cap.js writes one alert per drill bulletin, with elements in the order the CAP 1.2 schema requires: identifier, sender, sent, status, msgType, scope, note and one info block. Text fields are XML-escaped. The sender uses the reserved .invalid domain.

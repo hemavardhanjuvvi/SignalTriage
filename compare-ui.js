@@ -9,7 +9,7 @@ function shape(tag,attrs,text){
 }
 // 60 minutes as 360 ten-second columns, two pixels each, after a 90 pixel label column.
 function timeline(link,results){
-  const svg=get('timeline'),colours={'1':'#6da88a',G:'#3f4f6b',P:'#8b6bb0',S:'#b9c2bd'};
+  const svg=get('timeline'),colours={'1':'#6da88a',G:'#3f4f6b',P:'#8b6bb0',S:'#b9c2bd',X:'#c4574f',N:'#ffffff'};
   const kinds={SOS:'#943b24',Warning:'#d9a23a',Farm:'#175747'};
   svg.replaceChildren();
   get('legend').hidden=false;
@@ -26,7 +26,7 @@ function timeline(link,results){
     for(const m of r.transfers)svg.append(shape('rect',{x:89+m.second/5,y,width:4,height:18,rx:1,fill:kinds[m.kind]}));
   });
   for(const minute of [0,15,30,45,60])
-    svg.append(shape('text',{x:Math.min(90+minute*12,800),y:110,'text-anchor':minute===60?'end':'middle'},minute+' min'));
+    svg.append(shape('text',{x:Math.min(90+minute*12,800),y:140,'text-anchor':minute===60?'end':'middle'},minute+' min'));
 }
 function clearComparison(message){
   get('comparison').replaceChildren();
@@ -45,10 +45,13 @@ function compare(){
     get('comparison').replaceChildren();
     const fmt=s=>s===null?'—':Math.floor(s/60)+'m '+s%60+'s';
     for(const r of results)tableRow('comparison',[r.policy,r.warnings+'/3',r.sos+'/6',fmt(r.maxSOS),r.farm+'/3',r.expired]);
-    const [a,b]=results;
-    put('causes','Shared link · '+fmt(seconds.connected)+' up · '+fmt(seconds.gateway)+' gateway outage · '+fmt(seconds.sky)+' sky gap · '+fmt(seconds.policy)+' policy block');
-    const delay=a.maxSOS===null||b.maxSOS===null?'': ' Longest delivered SOS wait changed from '+fmt(a.maxSOS)+' to '+fmt(b.maxSOS)+'.';
-    put('outcome','Deadline priority delivered '+b.warnings+' of 3 warnings versus '+a.warnings+' with bounded priority.'+delay);
+    const [a,b,c]=results;
+    const labels={gateway:'gateway outage',sky:'sky gap',policy:'policy block',measured:'measured loss',unmeasured:'not recorded'};
+    put('causes','Shared link · '+fmt(seconds.connected)+' up'+Object.entries(labels).filter(([k])=>seconds[k]).map(([k,v])=>' · '+fmt(seconds[k])+' '+v).join(''));
+    const warn=a.warnings===b.warnings?'Both live policies delivered '+a.warnings+' of 3 warnings.':
+      'Deadline priority delivered '+b.warnings+' of 3 warnings versus '+a.warnings+' with bounded priority.';
+    const delay=a.maxSOS===null||b.maxSOS===null||a.maxSOS===b.maxSOS?'':' Longest delivered SOS wait changed from '+fmt(a.maxSOS)+' to '+fmt(b.maxSOS)+'.';
+    put('outcome',warn+delay+' Knowing the contact plan in advance delivered '+(c.warnings+c.sos)+' of 9 SOS and warnings'+(c.sos?', with the last SOS at '+fmt(c.maxSOS):'')+'.');
     timeline(link,results);
     put('transfers',results.map(r=>r.policy+'\n'+(r.transfers.map(m=>fmt(m.second)+' · Village '+m.station+' · '+m.kind).join('\n')||'No transfers')).join('\n\n'));
   }catch(e){clearComparison(e.message)}
@@ -72,7 +75,7 @@ get('linkFile').onchange=async event=>{
   linkData=null;
   clearComparison('Reading trace…');
   try{
-    if(!file||file.size>4096)throw Error('Select a Vyom trace of at most 4 KB.');
+    if(!file||file.size>2000000)throw Error('Select a Vyom trace or dish history of at most 2 MB.');
     const raw=await file.text();
     if(request!==loadId)return;
     readLink(raw);

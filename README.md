@@ -12,7 +12,25 @@ In index.html open **Satellite outage comparison** and choose **Try a 10 min out
 
 The one-hour comparison starts all 12 messages at once. Three simulated villages share a single backhaul. The selected rate offers 1, 3 or 6 evenly spaced slots each minute starting at second zero. Only a connected ten-second sample at a scheduled opportunity permits one transfer. Lost slots do not roll forward. Expiry uses the drill clock with minute boundaries. The transfer list records the exact slot offset. SOS delivery means arrival at the mock server. No responder or acknowledgement is simulated here.
 
-Run **node replay.js example-link.json 0 1** to print both transfer histories. Arguments are file, start minute (0–60, or **first** for the first outage) and slots per minute. The included trace comes from Pune with all gateways unavailable for the first ten minutes. The link file is untrusted simulation input, never evidence of real connectivity.
+Run **node replay.js example-link.json 0 1** to print both transfer histories. Arguments are file (Vyom JSON or dish CSV), start minute (0–60, or **first** for the first outage) and slots per minute. The included trace comes from Pune with all gateways unavailable for the first ten minutes. The link file is untrusted simulation input, never evidence of real connectivity.
+
+## Contact-plan scheduling
+
+The comparison has a third row, **Contact plan**. It borrows the idea behind contact graph routing in NASA's [ION](https://sourceforge.net/projects/ion-dtn/) delay-tolerant network stack: when future link windows are known in advance, a scheduler can plan around them instead of reacting slot by slot.
+
+1. Moore–Hodgson selection over the known slots keeps the largest set of SOS messages and warnings that can arrive before they expire. If something has to be dropped, the message with the most remaining life goes first.
+2. The selected messages are sent SOS-first whenever that still keeps every other selected message on time.
+3. Farm uploads take whatever slots are left, and still pause while a delivered warning is active.
+
+A test checks the plan against an independent maximum-matching solver on 900 random traces. In the included ten-minute outage with one slot per minute, the plan delivers all three warnings, as deadline priority does. Every SOS still arrives within 18 minutes, as with bounded priority. Neither live policy gets both. The plan is an upper bound: a real gateway only knows a predicted contact plan.
+
+## Real Starlink dish history
+
+The file picker also takes a CSV with a header row that includes a pop_ping_drop_rate column, one row per second. That is the per-second drop rate a dish reports and that [starlink-grpc-tools](https://github.com/sparky8512/starlink-grpc-tools) records in bulk history mode. Add the header row if your export lacks one. Each ten-second block counts as connected when its mean drop rate is below one half. Otherwise it counts as measured loss. Kavach uses up to two hours of rows, and marks anything after the recording ends as not recorded, with no slots. Everything is read in the browser and nothing is uploaded.
+
+## CAP export
+
+**Download CAP 1.2 · exercise** saves the selected village's latest drill bulletin as an OASIS Common Alerting Protocol 1.2 document, the ITU-T X.1303 format that India's SACHET alert system is built on. The status is always Exercise. Times count from an arbitrary drill start of 06:00 IST on 1 January 2026. The area is a synthetic village name with no coordinates.
 
 ## Run a drill in two minutes
 
@@ -44,6 +62,7 @@ Use Node.js 22 for tests and Python 3 for the optional packet generator. No pack
 ~~~sh
 node --test test.js
 node benchmark.js
+node replay.js example-link.json first 1
 python sensor.py
 ~~~
 

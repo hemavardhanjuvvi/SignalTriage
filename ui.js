@@ -115,6 +115,14 @@ get('sample').onclick=()=>act('sample',+get('soil').value);
 get('sos').onclick=()=>{act('sos',get('zone').value);get('zone').selectedIndex=0};
 for(const a of ['drill','send','slot','link','policy'])get(a).onclick=()=>act(a);
 get('tick').onclick=()=>act('tick',5);
+get('cap').onclick=()=>{
+  const m=lab.nodes[site-1].messages.filter(x=>x.kind==='Warning').at(-1);
+  if(!m)return put('notice','Queue a test warning before exporting CAP.');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([capAlert(m,site)],{type:'application/xml'}));
+  a.download='kavach-drill-v'+site+'-'+m.id+'.xml';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
 get('cycle').onclick=()=>{
   if(lab.events.length>2496||lab.now>=1000000)return put('notice','Export and reset before running another cycle.');
   let moved=0;

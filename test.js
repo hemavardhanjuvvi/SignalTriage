@@ -113,7 +113,8 @@ test('dashboard smoke test with in-memory DOM and storage',async()=>{
   }
   open();ids.example.onclick();assert.match(ids.outcome.textContent,/3 of 3/);assert.equal(saved,null);
   const upload=text=>ids.linkFile.onchange({target:{files:[{size:800,text:async()=>text}]}});
-  await upload('invalid');assert.match(ids.outcome.textContent,/Cannot read/);
+  await upload('invalid');assert.match(ids.outcome.textContent,/Expected a Vyom JSON/);
+  await upload('{bad');assert.match(ids.outcome.textContent,/Cannot read/);
   await upload(example);assert.match(ids.outcome.textContent,/3 of 3/);
   assert.equal(saved,null);
   ids.short.onclick();ids.policy.onclick();ids.cycle.onclick();
@@ -176,13 +177,13 @@ test('deterministic full-length replay conserves every message',()=>{
     for(const m of n.messages)if(m.arrived!==undefined)assert(m.arrived>=m.created&&m.arrived<m.until);
   }
 });
-const {readLink,compareLink,firstOutage}=require('./replay');
+const {readLink,compareLink,firstOutage,contactPlan}=require('./replay');
 const example=require('node:fs').readFileSync(__dirname+'/example-link.json','utf8');
 const trace=states=>JSON.stringify({format:'vyom-link-v1',seconds:10,states});
 test('Vyom fixture reproduces full scheduling tradeoff',()=>{
   const r=compareLink(example);
   assert.equal(r.seconds.gateway,600);
-  assert.deepEqual(r.results.map(x=>[x.warnings,x.sos,x.maxSOS,x.expired]),[[1,6,1080,2],[3,6,1200,0]]);
+  assert.deepEqual(r.results.map(x=>[x.warnings,x.sos,x.maxSOS,x.expired]),[[1,6,1080,2],[3,6,1200,0],[3,6,1080,0]]);
   for(const x of r.results)assert.equal(x.transfers[0].second,600);
 });
 test('reject unknown codes, malformed timebases, extra fields and invalid controls',()=>{
@@ -242,4 +243,62 @@ test('comparison timeline and first-outage control render from a loaded trace',(
   assert.equal(transfers,compareLink(example).results.reduce((n,r)=>n+r.transfers.length,0));
   ids.begin.value=30;ids.begin.oninput();ids.jump.onclick();
   assert.equal(ids.begin.value,0);
+});
+test('contact plan delivers the maximum possible SOS and warnings and never loses to live policies',()=>{
+  let seed=7;const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
+  // Independent check: maximum bipartite matching of critical messages to slots before expiry.
+  const best=slots=>{
+    const jobs=[15,15,15,30,30,30,30,30,30],owner=new Array(slots.length).fill(-1);
+    const tryJob=(j,seen)=>slots.some((s,k)=>s.minute<jobs[j]&&!seen[k]&&(seen[k]=true)&&(owner[k]<0||tryJob(owner[k],seen))&&((owner[k]=j),true));
+    return jobs.filter((_,j)=>tryJob(j,[])).length;
+  };
+  for(let n=0;n<300;n++){
+    const p=.15+.8*rnd(),states=Array.from({length:720},()=>rnd()<p?'1':'GPS'[Math.floor(rnd()*3)]).join('');
+    for(const rate of [1,3,6]){
+      const r=compareLink(trace(states),Math.floor(rnd()*61),rate),[a,b,c]=r.results;
+      const slots=[];for(let i=0;i<360;i+=6/rate)if(r.link[i]==='1')slots.push({second:i*10,minute:Math.floor(i/6)});
+      assert.equal(c.warnings+c.sos,best(slots));
+      assert(c.warnings+c.sos>=Math.max(a.warnings+a.sos,b.warnings+b.sos));
+      const used=new Set(),warned={};
+      for(const m of c.transfers){
+        assert(!used.has(m.second));used.add(m.second);
+        assert.equal(r.link[m.second/10],'1');assert.equal(m.second%(60/rate),0);
+        const minute=Math.floor(m.second/60);
+        assert(minute<{Farm:60,SOS:30,Warning:15}[m.kind]);
+        if(m.kind==='Warning')warned[m.station]=true;
+        if(m.kind==='Farm')assert(!(warned[m.station]&&minute<15));
+      }
+      assert.equal(c.transfers.filter(m=>m.kind==='SOS'&&m.station===3).length<=3,true);
+    }
+  }
+});
+test('Starlink dish history becomes ten-second link states',()=>{
+  const csv=(rates,header='datetimestamp_utc,"pop_ping_drop_rate",pop_ping_latency_ms')=>
+    [header,...rates.map((r,i)=>'2026-12-20T00:00:'+i+','+r+',40')].join('\r\n');
+  const rates=[...Array(10).fill(0),...Array(10).fill(1),...Array(5).fill(.4),...Array(5).fill(.7),...Array(30).fill(0)];
+  const states=readLink(csv(rates));
+  assert.equal(states.length,720);
+  assert.equal(states.slice(0,7),'1X'+'X'+'111N');
+  assert.equal(states.slice(6),'N'.repeat(714));
+  assert.equal(firstOutage(csv(rates)),0);
+  const r=compareLink(csv(rates),0,6);
+  assert.equal(r.seconds.measured,20);assert.equal(r.seconds.unmeasured,3540);
+  for(const x of r.results)for(const m of x.transfers)assert.equal(r.link[m.second/10],'1');
+  assert.throws(()=>readLink(csv(rates,'time,latency')),/pop_ping_drop_rate/);
+  assert.throws(()=>readLink(csv(rates.slice(0,30))),/60/);
+  assert.throws(()=>readLink(csv([...rates,1.5])),/Row 62/);
+});
+test('CAP export is a well-formed CAP 1.2 exercise with drill times',()=>{
+  const {capAlert,capTime}=require('./cap'),g=new Gateway();g.advance(5);
+  const m=g.drill();m.body='Flood <drill> & "test"';
+  const xml=capAlert(m,2);
+  for(const tag of ['identifier','sender','sent','status','msgType','scope','category','event','urgency','severity','certainty'])
+    assert.match(xml,new RegExp('<'+tag+'>[^<]+</'+tag+'>'));
+  assert.match(xml,/xmlns="urn:oasis:names:tc:emergency:cap:1.2"/);
+  assert.match(xml,/<status>Exercise<\/status>/);
+  assert.match(xml,/<sent>2026-01-01T06:05:00\+05:30<\/sent>/);
+  assert.match(xml,/<expires>2026-01-01T06:20:00\+05:30<\/expires>/);
+  assert.doesNotMatch(xml,/<drill>|& "/);
+  assert.equal(capTime(24*60),'2026-01-02T06:00:00+05:30');
+  assert.throws(()=>capAlert(g.sos('North'),2));
 });
