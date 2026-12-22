@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 · Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171) -->
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Kavach | Village gateway</title>
+<title>SignalTriage | Village gateway</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1180px;padding:3vw;background:#f6f5ed;color:#163e34;font:16px system-ui}
 header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -41,11 +41,11 @@ summary{cursor:pointer;font-weight:650}
 .legend[hidden]{display:none}.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#52655e}.legend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
 @media(max-width:650px){.stats{grid-template-columns:1fr 1fr}.stations button{font-size:12px;padding:8px}section{padding:14px}nav button{flex:1}}
 </style>
-<header><b>◈ Kavach</b><small>Field lab / v1.0</small><button id="reset">Reset exercise</button></header>
+<header><b>◈ SignalTriage</b><small>Field lab / v1.0</small><button id="reset">Reset exercise</button></header>
 <p><strong>Training only.</strong> No real alerts, rescue requests or satellite transmissions. <span id="storage"></span></p>
-<details id="experiment"><summary>Satellite outage comparison · Vyom</summary>
+<details id="experiment"><summary>Satellite outage comparison · OrbitHop</summary>
 <p>Run a separate one-hour experiment with three villages sharing one link. Compare the same 12 messages under two live policies and a contact-plan scheduler that knows every future slot, as a delay-tolerant network does. Your saved exercise stays untouched.</p>
-<div class="row"><button id="example">Try a 10 min outage</button><label>Or load a Vyom trace or Starlink dish history <input id="linkFile" type="file" accept=".json,.csv,application/json,text/csv"></label></div>
+<div class="row"><button id="example">Try a 10 min outage</button><label>Or load an OrbitHop trace or Starlink dish history <input id="linkFile" type="file" accept=".json,.csv,application/json,text/csv"></label></div>
 <div class="row"><label>Start minute <input type="range" id="begin" min="0" max="60" value="0"><output id="minute">0</output></label>
 <label>Shared slots per minute <select id="rate"><option>1</option><option>3</option><option>6</option></select></label><button id="jump" disabled>Start at first outage</button></div>
 <p id="causes"></p><div style="overflow:auto"><table><thead><tr><th>Policy</th><th>Warnings</th><th>SOS</th><th>Longest SOS wait</th><th>Farm</th><th>Expired</th></tr></thead><tbody id="comparison"></tbody></table></div>

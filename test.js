@@ -115,7 +115,7 @@ test('dashboard smoke test with in-memory DOM and storage',async()=>{
   }
   open();ids.example.onclick();assert.match(ids.outcome.textContent,/3 of 3/);assert.equal(saved,null);
   const upload=text=>ids.linkFile.onchange({target:{files:[{size:800,text:async()=>text}]}});
-  await upload('invalid');assert.match(ids.outcome.textContent,/Expected a Vyom JSON/);
+  await upload('invalid');assert.match(ids.outcome.textContent,/Expected an OrbitHop JSON/);
   await upload('{bad');assert.match(ids.outcome.textContent,/Cannot read/);
   await upload(example);assert.match(ids.outcome.textContent,/3 of 3/);
   assert.equal(saved,null);
@@ -181,8 +181,8 @@ test('deterministic full-length replay conserves every message',()=>{
 });
 const {readLink,compareLink,firstOutage,contactPlan}=require('./replay');
 const example=require('node:fs').readFileSync(__dirname+'/example-link.json','utf8');
-const trace=states=>JSON.stringify({format:'vyom-link-v1',seconds:10,states});
-test('Vyom fixture reproduces full scheduling tradeoff',()=>{
+const trace=states=>JSON.stringify({format:'orbithop-link-v1',seconds:10,states});
+test('OrbitHop fixture reproduces full scheduling tradeoff',()=>{
   const r=compareLink(example);
   assert.equal(r.seconds.gateway,600);
   assert.deepEqual(r.results.map(x=>[x.warnings,x.sos,x.maxSOS,x.expired]),[[1,6,1080,2],[3,6,1200,0],[3,6,1080,0]]);
@@ -304,8 +304,8 @@ test('CAP export is a well-formed CAP 1.2 exercise with drill times',()=>{
   assert.equal(capTime(24*60),'2026-01-02T06:00:00+05:30');
   assert.throws(()=>capAlert(g.sos('North'),2));
 });
-test('Vyom v2 traces add rain fade and stay strict about codes',()=>{
-  const v2=s=>JSON.stringify({format:'vyom-link-v2',seconds:10,states:s});
+test('OrbitHop v2 traces add rain fade and stay strict about codes',()=>{
+  const v2=s=>JSON.stringify({format:'orbithop-link-v2',seconds:10,states:s});
   const states='1'.repeat(60)+'R'.repeat(60)+'1'.repeat(600);
   assert.equal(readLink(v2(states)),states);
   assert.throws(()=>readLink(trace(states)),/720/);
@@ -321,7 +321,7 @@ test('BPv7 bundles are deterministic CBOR with valid CRC-16 and no zone data',()
   assert.deepEqual(cbor(1800000),[0x1a,0x00,0x1b,0x77,0x40]);
   const s=g.sos('North'),b=bundle(s,2),text=Buffer.from(b).toString('latin1');
   assert.equal(b[0],0x9f);assert.equal(b.at(-1),0xff);assert.equal(b[1],0x89);
-  assert.doesNotMatch(text,/North/);assert.match(text,/\/\/kavach-v2\/sos/);assert.match(text,/\/\/mock-server\/sos/);
+  assert.doesNotMatch(text,/North/);assert.match(text,/\/\/signaltriage-v2\/sos/);assert.match(text,/\/\/mock-server\/sos/);
   assert.deepEqual(bundle(s,2),b);
   // Recompute the primary block CRC: zero the two CRC bytes and compare.
   const end=b.indexOf(0x86,2),primary=Buffer.from(b.slice(1,end)),crc=primary.readUInt16BE(primary.length-2);

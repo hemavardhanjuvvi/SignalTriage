@@ -1,5 +1,5 @@
 {
-  "name": "kavach",
+  "name": "signaltriage",
   "version": "1.0.0",
   "private": true,
   "description": "Village gateway lab: emergency warnings, SOS and farm traffic over an intermittent satellite backhaul, with contact-plan scheduling, Bundle Protocol v7 and CAP 1.2 export.",
@@ -7,7 +7,7 @@
   "author": "Hemavardhan Juvvi (https://github.com/hemu171)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hemu171/Kavach.git"
+    "url": "https://github.com/hemu171/SignalTriage.git"
   },
   "engines": {
     "node": ">=22"

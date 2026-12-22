@@ -35,7 +35,7 @@ const eid=path=>[1,'//'+path];
 function bundle(message,station){
   if(!message||![1,2,3].includes(station)||!['SOS','Warning','Farm'].includes(message.kind))throw Error('Invalid message');
   const service={SOS:'sos',Warning:'warning',Farm:'soil'}[message.kind];
-  const village='kavach-v'+station;
+  const village='signaltriage-v'+station;
   const [source,destination]=message.kind==='Warning'?['bulletin-server/drill',village+'/warning']:[village+'/'+service,'mock-server/'+service];
   const created=DRILL_EPOCH+message.created*60000-DTN_EPOCH;
   // Bundle must not be fragmented (0x04). No status reports are requested.

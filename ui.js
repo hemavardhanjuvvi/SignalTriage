@@ -3,7 +3,7 @@
 'use strict';
 const get=id=>document.getElementById(id);
 const put=(id,text)=>get(id).textContent=text;
-const key='kavach-exercise-v1';
+const key='signaltriage-exercise-v1';
 let lab=new Lab(),site=1,canSave=true,lastSave=null;
 let greeting='Select an outage drill or record your first sample.';
 try{
@@ -122,7 +122,7 @@ get('bundles').onclick=()=>{
   if(!g.messages.length)return put('notice','No messages at this village to export.');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([bundles(g.messages,site)],{type:'application/cbor-seq'}));
-  a.download='kavach-v'+site+'-bundles.cbor';a.click();
+  a.download='signaltriage-v'+site+'-bundles.cbor';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 get('cap').onclick=()=>{
@@ -130,7 +130,7 @@ get('cap').onclick=()=>{
   if(!m)return put('notice','Queue a test warning before exporting CAP.');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([capAlert(m,site)],{type:'application/xml'}));
-  a.download='kavach-drill-v'+site+'-'+m.id+'.xml';a.click();
+  a.download='signaltriage-drill-v'+site+'-'+m.id+'.xml';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 get('cycle').onclick=()=>{
@@ -164,7 +164,7 @@ get('report').onclick=()=>{
   const csv=[Object.keys(rows[0]).join(','),...rows.map(r=>Object.values(r).join(','))].join('\r\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download='kavach-'+lab.now+'min.csv';a.click();
+  a.download='signaltriage-'+lab.now+'min.csv';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 if(canSave)put('storage','Synthetic events saved in this browser until reset.');

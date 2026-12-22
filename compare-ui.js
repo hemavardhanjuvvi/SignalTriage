@@ -68,7 +68,7 @@ get('example').onclick=()=>{
   loadId++;
   get('linkFile').value='';
   get('begin').value=0;get('rate').value=1;
-  linkData=JSON.stringify({format:'vyom-link-v1',seconds:10,states:'G'.repeat(60)+'1'.repeat(660)});
+  linkData=JSON.stringify({format:'orbithop-link-v1',seconds:10,states:'G'.repeat(60)+'1'.repeat(660)});
   get('jump').disabled=false;
   compare();
 };
@@ -77,7 +77,7 @@ get('linkFile').onchange=async event=>{
   linkData=null;
   clearComparison('Reading trace…');
   try{
-    if(!file||file.size>2000000)throw Error('Select a Vyom trace or dish history of at most 2 MB.');
+    if(!file||file.size>2000000)throw Error('Select an OrbitHop trace or dish history of at most 2 MB.');
     const raw=await file.text();
     if(request!==loadId)return;
     readLink(raw);

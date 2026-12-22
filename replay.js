@@ -3,15 +3,15 @@
 'use strict';
 const DrillLab=typeof module==='undefined'?Lab:require('./lab');
 const SAMPLES=720;
-// Vyom link traces: 720 ten-second samples. 1 connected, G gateway, P policy, S sky, R rain (v2 only).
-function readVyom(json){
-  if(json.length>4096)throw Error('Expected a small Vyom JSON file.');
+// OrbitHop link traces: 720 ten-second samples. 1 connected, G gateway, P policy, S sky, R rain (v2 only).
+function readOrbitHop(json){
+  if(json.length>4096)throw Error('Expected a small OrbitHop JSON file.');
   let data;
-  try{data=JSON.parse(json)}catch{throw Error('Cannot read JSON. Download a new trace from Vyom.')}
-  const codes={'vyom-link-v1':/[^1GPS]/,'vyom-link-v2':/[^1GPSR]/}[data?.format];
+  try{data=JSON.parse(json)}catch{throw Error('Cannot read JSON. Download a new trace from OrbitHop.')}
+  const codes={'orbithop-link-v1':/[^1GPS]/,'orbithop-link-v2':/[^1GPSR]/}[data?.format];
   if(!codes||data.seconds!==10||Object.keys(data).length!==3||
     typeof data.states!=='string'||data.states.length!==SAMPLES||codes.test(data.states))
-    throw Error('Expected 720 ten-second Vyom link samples.');
+    throw Error('Expected 720 ten-second OrbitHop link samples.');
   return data.states;
 }
 // Starlink dish history: one row per second with a pop_ping_drop_rate column, as recorded by
@@ -22,7 +22,7 @@ function readDish(csv){
   const lines=csv.split(/\r?\n/).filter(line=>line.trim()!=='');
   const header=(lines.shift()??'').split(',').map(x=>x.trim().replace(/^"|"$/g,''));
   const column=header.indexOf('pop_ping_drop_rate');
-  if(column<0)throw Error('Expected a Vyom JSON trace or a dish history CSV with a pop_ping_drop_rate column.');
+  if(column<0)throw Error('Expected an OrbitHop JSON trace or a dish history CSV with a pop_ping_drop_rate column.');
   const rows=lines.slice(0,SAMPLES*10).map((line,i)=>{
     const value=Number(line.split(',')[column]);
     if(!Number.isFinite(value)||value<0||value>1)throw Error('Row '+(i+2)+' has no drop rate between 0 and 1.');
@@ -37,8 +37,8 @@ function readDish(csv){
   return states;
 }
 function readLink(text){
-  if(typeof text!=='string')throw Error('Expected a Vyom trace or dish history.');
-  return text.trimStart().startsWith('{')?readVyom(text):readDish(text);
+  if(typeof text!=='string')throw Error('Expected an OrbitHop trace or dish history.');
+  return text.trimStart().startsWith('{')?readOrbitHop(text):readDish(text);
 }
 // Minute of the first lost sample that can still begin a one-hour window.
 function firstOutage(text){

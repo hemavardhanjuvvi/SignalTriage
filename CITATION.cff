@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use Kavach in research or teaching, please cite it as below."
-title: "Kavach"
+message: "If you use SignalTriage in research or teaching, please cite it as below."
+title: "SignalTriage"
 abstract: "Village gateway lab: emergency warnings, SOS and farm traffic over an intermittent satellite backhaul, with contact-plan scheduling, Bundle Protocol v7 and CAP 1.2 export."
 type: software
 authors:
@@ -8,7 +8,7 @@ authors:
     given-names: "Hemavardhan"
     alias: "hemu171"
     affiliation: "BITS Pilani"
-repository-code: "https://github.com/hemu171/Kavach"
+repository-code: "https://github.com/hemu171/SignalTriage"
 license: PolyForm-Noncommercial-1.0.0
 date-released: "2026-12-21"
 version: "1.0.0"
