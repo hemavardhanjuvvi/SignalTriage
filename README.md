@@ -4,6 +4,8 @@
 
 What reaches a village first when the satellite link comes back? Kavach lets you put three villages through the same outage, change the order in which traffic moves and measure who waits longer.
 
+**Try it live: [hemu171.github.io/Kavach](https://hemu171.github.io/Kavach/).**
+
 **Training simulator only.** All villages, packets, bulletins, clocks and receipts are synthetic. This software cannot call responders, predict floods, control irrigation or transmit over a satellite.
 
 [Experiment results](results.csv) · [Engineering notes](ENGINEERING.md) · [Licensing](COMMERCIAL.md)
@@ -108,7 +110,7 @@ Submit reproducible cases using synthetic data and tests. Include the scenario, 
 
 Kavach is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). Personal research, study and hobby use, and use by educational, research, charitable, public safety and government organisations, is free. Company and other commercial use needs a commercial licence; see [COMMERCIAL.md](COMMERCIAL.md). Keep the [NOTICE](NOTICE) file with every copy. Cite with [CITATION.cff](CITATION.cff), contribute under [CONTRIBUTING.md](CONTRIBUTING.md) and report security problems as described in [SECURITY.md](SECURITY.md).
 
-## Recovery checks in v0.3
+## Recovery checks
 
 The dashboard flags missed flood bulletins separately from expired SOS messages. Mock receipts become overdue five simulated minutes after arrival. Readings become stale after 60 simulated minutes. These thresholds are exercise settings, not field guidance.
 
