@@ -57,28 +57,32 @@ function fits(jobs,slots,from=0){
 // be dropped, the one with the most remaining life goes first. The selected set is then sent
 // SOS first whenever doing so keeps every other selected message on time. Farm uploads use
 // leftover slots and still pause while a delivered warning is active.
-function contactPlan(slots){
-  const chosen=[];
-  for(const job of traffic().filter(j=>j.kind!=='Farm').sort((a,b)=>a.deadline-b.deadline)){
-    chosen.push(job);
-    if(!fits(chosen,slots)){
-      const latest=chosen.reduce((m,j)=>j.deadline>m.deadline?j:m);
-      chosen.splice(chosen.indexOf(latest),1);
-    }
-  }
+// forecast lists the slots the gateway expects, by default the real ones. At every real slot the
+// gateway plans again from that slot, the forecast ones after it and whatever is still waiting.
+function contactPlan(slots,forecast=slots){
+  const waiting=traffic().filter(j=>j.kind!=='Farm').sort((a,b)=>a.deadline-b.deadline);
   const farms=traffic().filter(j=>j.kind==='Farm'),warned={},transfers=[];
   let cursor=0;
-  slots.forEach((slot,k)=>{
+  for(const slot of slots){
+    const plan=[slot,...forecast.filter(f=>f.second>slot.second)],chosen=[];
+    for(const job of waiting.filter(j=>slot.minute<j.deadline)){
+      chosen.push(job);
+      if(!fits(chosen,plan)){
+        const latest=chosen.reduce((m,j)=>j.deadline>m.deadline?j:m);
+        chosen.splice(chosen.indexOf(latest),1);
+      }
+    }
     const order=[0,1,2].map(i=>(cursor+i)%3+1);
     const pick=['SOS','Warning'].flatMap(kind=>order.map(s=>chosen.find(j=>j.kind===kind&&j.station===s)).filter(Boolean))
-      .find(j=>slot.minute<j.deadline&&fits(chosen.filter(x=>x!==j),slots,k+1))
-      ??(chosen.length?null:order.map(s=>farms.find(j=>j.station===s)).find(j=>j&&slot.minute<60&&!(warned[j.station]&&slot.minute<15)));
-    if(!pick)return;
-    (pick.kind==='Farm'?farms:chosen).splice((pick.kind==='Farm'?farms:chosen).indexOf(pick),1);
+      .find(j=>fits(chosen.filter(x=>x!==j),plan,1))
+      ??order.map(s=>farms.find(j=>j.station===s)).find(j=>j&&slot.minute<60&&!(warned[j.station]&&slot.minute<15));
+    if(!pick)continue;
+    const from=pick.kind==='Farm'?farms:waiting;
+    from.splice(from.indexOf(pick),1);
     if(pick.kind==='Warning')warned[pick.station]=true;
     cursor=pick.station%3;
     transfers.push({second:slot.second,station:pick.station,kind:pick.kind});
-  });
+  }
   return transfers;
 }
 function compareLink(text,start=0,capacity=1){

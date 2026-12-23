@@ -55,7 +55,7 @@ The local save stores a version and ordered triples of station, action and argum
 
 ## Comparison replay
 
-replay.js turns a link trace into slot opportunities, then runs the same twelve messages three ways. Bounded and Deadline replay the real Lab, so they use the same gateway code as the dashboard. Contact plan is offline. It treats each message as a unit job with a deadline at its expiry minute. Moore–Hodgson selection is optimal for the number of on-time unit jobs on a fixed slot sequence. A message is placed in a slot only if every remaining selected message still fits the later slots in deadline order. Dish history CSV rows are averaged in ten-second blocks. N blocks after the recording ends carry no slots.
+replay.js turns a link trace into slot opportunities, then runs the same twelve messages three ways. Bounded and Deadline replay the real Lab, so they use the same gateway code as the dashboard. Contact plan works from a forecast of the slots, which is the true sequence unless forecast.js supplies a wrong one, and plans again at every real slot. It treats each message as a unit job with a deadline at its expiry minute. Moore–Hodgson selection is optimal for the number of on-time unit jobs on a fixed slot sequence. A message is placed in a slot only if every remaining selected message still fits the later slots in deadline order. Dish history CSV rows are averaged in ten-second blocks. N blocks after the recording ends carry no slots.
 
 ## CAP 1.2 export
 

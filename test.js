@@ -274,6 +274,25 @@ test('contact plan delivers the maximum possible SOS and warnings and never lose
     }
   }
 });
+test('a wrong forecast never breaks a plan and the published study reproduces',()=>{
+  const {forecastStudy,link}=require('./forecast');
+  // CI recomputes forecast.csv in full. Here a tenth of the links must agree with it within their error.
+  const table=text=>text.trim().split('\n').slice(1).map(r=>r.split(','));
+  const full=table(require('node:fs').readFileSync(__dirname+'/forecast.csv','utf8'));
+  table(forecastStudy(2000)).forEach((r,k)=>{assert.equal(r[2],full[k][2]);assert(Math.abs(r[5]-full[k][5])<4*r[6]+.01,r.join())});
+  const at=m=>({second:m*60,minute:m}),real=[1,3,4,9,12,20,21,28,40,50].map(at);
+  for(const forecast of [[],real,[at(2),at(5)],Array.from({length:60},(_,m)=>at(m))]){
+    const sent=contactPlan(real,forecast),used=sent.map(m=>m.second);
+    assert.equal(new Set(used).size,used.length);
+    for(const m of sent){assert(real.some(s=>s.second===m.second));assert(m.second<{Farm:3600,SOS:1800,Warning:900}[m.kind])}
+  }
+  assert.deepEqual(contactPlan(real,real),contactPlan(real));
+  // Told that nothing follows, the gateway saves what it can now. Told the truth, it sends the same or more.
+  assert(contactPlan(real,[]).filter(m=>m.kind!=='Farm').length<=contactPlan(real).filter(m=>m.kind!=='Farm').length);
+  let n=0;const spells=link(()=>(n=(n+.37)%1),4,6);
+  assert.equal(spells[0].from,0);assert.equal(spells.at(-1).to,60);
+  for(let k=1;k<spells.length;k++){assert.equal(spells[k].from,spells[k-1].to);assert.notEqual(spells[k].on,spells[k-1].on)}
+});
 test('Starlink dish history becomes ten-second link states',()=>{
   const csv=(rates,header='datetimestamp_utc,"pop_ping_drop_rate",pop_ping_latency_ms')=>
     [header,...rates.map((r,i)=>'2026-12-20T00:00:'+i+','+r+',40')].join('\r\n');

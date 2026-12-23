@@ -33,7 +33,22 @@ The comparison has a third row, **Contact plan**. It borrows the idea behind con
 2. The selected messages are sent SOS-first whenever that still keeps every other selected message on time.
 3. Farm uploads take whatever slots are left, and still pause while a delivered warning is active.
 
-A test checks the plan against an independent maximum-matching solver on 900 random traces. In the included ten-minute outage with one slot per minute, the plan delivers all three warnings, as deadline priority does. Every SOS still arrives within 18 minutes, as with bounded priority. Neither live policy gets both. The plan is an upper bound: a real gateway only knows a predicted contact plan.
+A test checks the plan against an independent maximum-matching solver on 900 random traces. In the included ten-minute outage with one slot per minute, the plan delivers all three warnings, as deadline priority does. Every SOS still arrives within 18 minutes, as with bounded priority. Neither live policy gets both. With the true schedule the plan is an upper bound.
+
+### When the forecast is wrong
+
+A real gateway only knows a predicted schedule. [forecast.js](forecast.js) makes the prediction wrong on purpose. It draws 20,000 random links that flip between up and down, and swaps a share of the spells in the forecast for the same minutes of an unrelated link. At 100% wrong the gateway knows only how often the link tends to be up. It plans again at every slot with whatever is still waiting.
+
+| SOS and warnings delivered, of 9 | Link up 40%, 4 min at a time | Up 40%, 8 min at a time | Up 60%, 6 min at a time |
+|---|---:|---:|---:|
+| Bounded SOS priority | 7.00 | 6.44 | 8.23 |
+| Deadline priority | 7.35 | 6.70 | 8.50 |
+| Plan, forecast right | **7.93** | **7.05** | **8.81** |
+| Plan, a quarter of it wrong | 7.81 | 6.99 | 8.69 |
+| Plan, half of it wrong | 7.69 | 6.94 | 8.58 |
+| Plan, all of it wrong | 7.50 | 6.84 | 8.39 |
+
+Half a wrong forecast still beats both live policies on all three links. On the scarce links even a useless one does, because planning again at each slot rules out what can no longer arrive. On the link that is mostly up, planning loses to plain deadline priority once about 70% of the forecast is wrong. Standard errors are at most 0.02 messages, and every scheduler sees the same links. [forecast.csv](forecast.csv) splits the totals into warnings and SOS.
 
 ## Real Starlink dish history
 
@@ -81,6 +96,7 @@ Use Node.js 22 for tests and Python 3 for the optional packet generator. No pack
 ~~~sh
 node --test test.js
 node benchmark.js
+node forecast.js
 node replay.js example-link.json first 1
 npm test
 python sensor.py
@@ -91,6 +107,12 @@ Select Village 01 and paste the first output line into **Sensor input**. Choose 
 ## Data and safety
 
 Use synthetic data in a single tab. Browser storage, where available, holds an unencrypted exercise log including zone selections. Refresh replays the log with the simulated clock paused. File URL storage varies by browser. Memory-only mode loses changes on reload. Reset clears this page's save when storage is accessible. Downloaded reports remain on disk.
+
+## Recovery checks
+
+The dashboard flags missed flood bulletins separately from expired SOS messages. Mock receipts become overdue five simulated minutes after arrival. Readings become stale after 60 simulated minutes. These thresholds are exercise settings, not field guidance.
+
+A waiting SOS now follows a warning at the next eligible local transfer. New saves include a corruption checksum. Version 1 exercises retain their previous transfer order for historical events. If another tab changed the save, export any needed metrics before reloading. There is no multi-tab transaction lock or authenticated storage.
 
 ## Contributing
 
@@ -109,11 +131,3 @@ Submit reproducible cases using synthetic data and tests. Include the scenario, 
 ## Licence
 
 SignalTriage is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). Personal research, study and hobby use, and use by educational, research, charitable, public safety and government organisations, is free. Company and other commercial use needs a commercial licence; see [COMMERCIAL.md](COMMERCIAL.md). Keep the [NOTICE](NOTICE) file with every copy. Cite with [CITATION.cff](CITATION.cff), contribute under [CONTRIBUTING.md](CONTRIBUTING.md) and report security problems as described in [SECURITY.md](SECURITY.md).
-
-## Recovery checks
-
-The dashboard flags missed flood bulletins separately from expired SOS messages. Mock receipts become overdue five simulated minutes after arrival. Readings become stale after 60 simulated minutes. These thresholds are exercise settings, not field guidance.
-
-A waiting SOS now follows a warning at the next eligible local transfer. New saves include a corruption checksum. Version 1 exercises retain their previous transfer order for historical events. If another tab changed the save, export any needed metrics before reloading. There is no multi-tab transaction lock or authenticated storage.
-
-Run node --test test.js for the full exercise replay, migration, scheduling and dashboard regression checks.
