@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemavardhanjuvvi)
 'use strict';
 let linkData=null,loadId=0;
 const svgNS='http://www.w3.org/2000/svg';

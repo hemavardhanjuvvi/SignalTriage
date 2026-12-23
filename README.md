@@ -1,10 +1,10 @@
 # SignalTriage · Village gateway lab
 
-[![Tests](https://github.com/hemu171/SignalTriage/actions/workflows/test.yml/badge.svg)](https://github.com/hemu171/SignalTriage/actions/workflows/test.yml) ![Licence: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/licence-PolyForm%20Noncommercial%201.0.0-blue)
+[![Tests](https://github.com/hemavardhanjuvvi/SignalTriage/actions/workflows/test.yml/badge.svg)](https://github.com/hemavardhanjuvvi/SignalTriage/actions/workflows/test.yml) ![Licence: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/licence-PolyForm%20Noncommercial%201.0.0-blue)
 
 What reaches a village first when the satellite link comes back? SignalTriage lets you put three villages through the same outage, change the order in which traffic moves and measure who waits longer.
 
-**Try it live: [hemu171.github.io/SignalTriage](https://hemu171.github.io/SignalTriage/).**
+**Try it live: [hemavardhanjuvvi.github.io/SignalTriage](https://hemavardhanjuvvi.github.io/SignalTriage/).**
 
 **Training simulator only.** All villages, packets, bulletins, clocks and receipts are synthetic. This software cannot call responders, predict floods, control irrigation or transmit over a satellite.
 
@@ -19,7 +19,7 @@ What reaches a village first when the satellite link comes back? SignalTriage le
 
 ## Compare satellite outages with OrbitHop
 
-In index.html open **Satellite outage comparison** and choose **Try a 10 min outage**. For your own run, open [OrbitHop](https://github.com/hemu171/OrbitHop), download a SignalTriage trace, then select that JSON file here. The browser reads it locally. Changing the start minute or slot rate reruns both policies without changing the saved exercise. **Start at first outage** moves the start minute to the first sample in the trace that is not connected, so the twelve messages are queued as the link drops. Below the table, a one-hour timeline shows the link state and every transfer under each policy, coloured by message type.
+In index.html open **Satellite outage comparison** and choose **Try a 10 min outage**. For your own run, open [OrbitHop](https://github.com/hemavardhanjuvvi/OrbitHop), download a SignalTriage trace, then select that JSON file here. The browser reads it locally. Changing the start minute or slot rate reruns both policies without changing the saved exercise. **Start at first outage** moves the start minute to the first sample in the trace that is not connected, so the twelve messages are queued as the link drops. Below the table, a one-hour timeline shows the link state and every transfer under each policy, coloured by message type.
 
 The one-hour comparison starts all 12 messages at once. Three simulated villages share a single backhaul. The selected rate offers 1, 3 or 6 evenly spaced slots each minute starting at second zero. Only a connected ten-second sample at a scheduled opportunity permits one transfer. Lost slots do not roll forward. Expiry uses the drill clock with minute boundaries. The transfer list records the exact slot offset. SOS delivery means arrival at the mock server. No responder or acknowledgement is simulated here.
 
@@ -104,7 +104,7 @@ Submit reproducible cases using synthetic data and tests. Include the scenario, 
 | [Meshtastic](https://github.com/meshtastic), Serval, Briar | Off-grid messaging over mesh radios | Real devices and networks. SignalTriage only simulates a gateway queue |
 | [SACHET](https://sachet.ndma.gov.in) (NDMA, C-DOT) | India's CAP-based public warning system | CAP 1.2 export format |
 | [starlink-grpc-tools](https://github.com/sparky8512/starlink-grpc-tools) | Starlink dish telemetry | Dish history import |
-| [OrbitHop](https://github.com/hemu171/OrbitHop) | LEO link simulation for Indian terminals | Link traces, including rain fade |
+| [OrbitHop](https://github.com/hemavardhanjuvvi/OrbitHop) | LEO link simulation for Indian terminals | Link traces, including rain fade |
 
 ## Licence
 

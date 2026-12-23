@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
+# Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemavardhanjuvvi)
 """Check SignalTriage's BPv7 export with pyD3TN, the Python library of the uD3TN project.
 Usage: node tools/sample-bundles.js | python3 tools/verify_bundles.py   (pip install pyd3tn cbor2)"""
 import io, json, sys

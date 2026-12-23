@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemavardhanjuvvi)
 const test=require('node:test'),assert=require('node:assert/strict'),Gateway=require('./gateway');
 test('offline drill cannot activate gateway, delayed warning keeps original expiry',()=>{
  const g=new Gateway();g.online=false;g.drill();assert.equal(g.transmit(),null);assert(!g.crisis);

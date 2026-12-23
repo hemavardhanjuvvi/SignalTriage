@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemavardhanjuvvi)
 'use strict';
 // Bundle Protocol version 7 (RFC 9171) encoding of drill messages, so the same traffic can be fed to
 // delay-tolerant networking stacks such as µD3TN, dtn7 or ION. Each bundle is an indefinite CBOR array

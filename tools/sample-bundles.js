@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemavardhanjuvvi)
 // Writes the bundles of a drill exercise to stdout for tools/verify_bundles.py.
 const Lab=require('../lab'),{bundles}=require('../bundle');
 const lab=Lab.scenario(10);

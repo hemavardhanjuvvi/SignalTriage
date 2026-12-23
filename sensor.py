@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
+# Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemavardhanjuvvi)
 """Offline soil packet generator. Compatible with CPython and MicroPython."""
 def frame(station, sequence, moisture):
     fields = (station, sequence, moisture)
