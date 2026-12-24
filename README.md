@@ -52,7 +52,7 @@ Half a wrong forecast still beats both live policies on all three links. On the 
 
 ## Real Starlink dish history
 
-OrbitHop v2 traces add R for samples lost to monsoon rain fade, shown in blue on the timeline. The file picker also takes a CSV with a header row that includes a pop_ping_drop_rate column, one row per second. That is the per-second drop rate a dish reports and that [starlink-grpc-tools](https://github.com/sparky8512/starlink-grpc-tools) records in bulk history mode. Add the header row if your export lacks one. Each ten-second block counts as connected when its mean drop rate is below one half. Otherwise it counts as measured loss. SignalTriage uses up to two hours of rows, and marks anything after the recording ends as not recorded, with no slots. Everything is read in the browser and nothing is uploaded.
+OrbitHop v2 traces add R for samples lost to monsoon rain fade, shown in blue on the timeline. The file picker also takes a CSV with a header row that includes a pop_ping_drop_rate column, one row per second. That is the per-second drop rate a dish reports and that [starlink-grpc-tools](https://github.com/sparky8512/starlink-grpc-tools) records in bulk history mode. Add the header row if your export lacks one. Each ten-second block counts as connected when its mean drop rate is below one half. Otherwise it counts as measured loss. A row with a blank drop rate, or one outside 0 to 1, is refused with its row number. SignalTriage uses up to two hours of rows, and marks anything after the recording ends as not recorded, with no slots. Everything is read in the browser and nothing is uploaded.
 
 ## Bundle Protocol v7 export
 
