@@ -59,7 +59,7 @@ OrbitHop v2 traces add R for samples lost to monsoon rain fade, shown in blue on
 **Download BPv7 bundles** saves every message at the selected village as RFC 9171 bundles in one CBOR sequence file (RFC 8742). Each bundle has a primary block and a payload block, both with CRC-16/X.25. Lifetimes equal the drill expiry, and creation times count in DTN time from the same drill start as the CAP export. SOS and farm bundles go from dtn://signaltriage-vN/… to dtn://mock-server/…. Warnings go from dtn://bulletin-server/drill to the village. The payload is a short JSON note that says Exercise only. Zone choices are never exported. µD3TN, dtn7 and ION can read the same format, so drill traffic can be replayed through a real DTN stack in a test network.
 
 ~~~sh
-node tools/sample-bundles.js | python3 tools/verify_bundles.py   # pip install pyd3tn cbor2
+node tools/sample-bundles.js | python3 tools/verify_bundles.py   # pip install pyd3tn==0.15.2 cbor2==5.8.0
 ~~~
 
 ## CAP export

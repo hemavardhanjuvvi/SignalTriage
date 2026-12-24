@@ -309,6 +309,15 @@ test('Starlink dish history becomes ten-second link states',()=>{
   assert.throws(()=>readLink(csv(rates.slice(0,30))),/60/);
   assert.throws(()=>readLink(csv([...rates,1.5])),/Row 62/);
 });
+test('a dish history with missing drop rates is rejected, not read as a perfect link',()=>{
+  const csv=rates=>['pop_ping_drop_rate,pop_ping_latency_ms',...rates.map(r=>r+',40')].join('\n');
+  assert.equal(readLink(csv(Array(60).fill(' 0 '))).slice(0,7),'111111N');
+  for(const missing of ['','  '])assert.throws(()=>readLink(csv([...Array(60).fill(0),missing])),/Row 62/);
+  assert.throws(()=>readLink('time,pop_ping_drop_rate\n'+Array(60).fill('5').join('\n')),/Row 2/);
+});
+test('benchmark reproduces the published results',()=>{
+  assert.equal(experiment.table(),require('node:fs').readFileSync(__dirname+'/results.csv','utf8').trim().replaceAll('\r',''));
+});
 test('CAP export is a well-formed CAP 1.2 exercise with drill times',()=>{
   const {capAlert,capTime}=require('./cap'),g=new Gateway();g.advance(5);
   const m=g.drill();m.body='Flood <drill> & "test"';

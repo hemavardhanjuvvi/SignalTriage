@@ -16,9 +16,9 @@ function experiment(outage,slots,deadline=false){
     maxSosMinutes:waits.length?Math.max(...waits):null,farms:count('Farm','At mock server'),expired:messages.filter(m=>m.state==='Expired').length,
     pending:messages.filter(m=>m.state==='Queued').length};
 }
-if(require.main===module){
+function table(){
   const rows=[5,10,14,15,25,30,35].flatMap(t=>[1,3,6].flatMap(s=>[experiment(t,s),experiment(t,s,true)]));
-  console.log(Object.keys(rows[0]).join(','));
-  for(const row of rows)console.log(Object.values(row).join(','));
+  return [Object.keys(rows[0]),...rows.map(Object.values)].map(row=>row.join(',')).join('\n');
 }
-module.exports=experiment;
+if(require.main===module)console.log(table());
+module.exports=Object.assign(experiment,{table});

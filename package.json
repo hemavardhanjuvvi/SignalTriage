@@ -13,6 +13,6 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test test.js && node benchmark.js | diff --strip-trailing-cr results.csv -"
+    "test": "node --test test.js"
   }
 }

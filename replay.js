@@ -24,7 +24,8 @@ function readDish(csv){
   const column=header.indexOf('pop_ping_drop_rate');
   if(column<0)throw Error('Expected an OrbitHop JSON trace or a dish history CSV with a pop_ping_drop_rate column.');
   const rows=lines.slice(0,SAMPLES*10).map((line,i)=>{
-    const value=Number(line.split(',')[column]);
+    // Number('') is 0, which would read a missing value as a perfect link.
+    const text=line.split(',')[column]?.trim(),value=text?Number(text):NaN;
     if(!Number.isFinite(value)||value<0||value>1)throw Error('Row '+(i+2)+' has no drop rate between 0 and 1.');
     return value;
   });
